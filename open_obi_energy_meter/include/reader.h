@@ -121,6 +121,11 @@ struct Reader {
 };
 
 // defined in main.cpp
+// Reader slots held in RAM (own and neighbours' meters heard over LoRa). 64 by default; a build for a
+// single household can lower it (OBI_MAX_READERS) -- each slot is ~320 B of RAM.
+#ifndef OBI_MAX_READERS
+#define OBI_MAX_READERS 64
+#endif
 extern Reader readers[];
 extern const int MAX_READERS;
 extern const uint8_t GWID[6];
