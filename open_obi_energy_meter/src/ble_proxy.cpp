@@ -20,7 +20,10 @@
 #include <Preferences.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <esp_attr.h>
 #include <esp_mac.h>
+#include <esp_system.h>
+#include <stdarg.h>
 #include <mdns.h>
 
 #include "nimble/nimble/host/include/host/ble_att.h"
@@ -76,6 +79,53 @@ constexpr ScanTiming SCAN_TIMING[3] = {
 };
 volatile uint8_t g_duty = 1;
 volatile bool g_paused = false, g_pauseDone = false;   // firmware update in progress, see ble_proxy_pause()
+
+// ---- event log that survives a crash ------------------------------------------------------------------
+// The sealed C3 has no reachable serial console, so "did it crash, and doing what?" needs its own record.
+// RTC_NOINIT memory keeps its content through a panic, watchdog or software reset (not a power cut), so
+// after an unexpected reboot /api/bleproxy/log still shows the last events of the previous run, next to
+// the reason the chip gives for that reboot.
+struct LogEntry { uint32_t boot, ms, heap; char text[44]; };
+struct ProxyLog {
+  uint32_t magic, boot;
+  uint16_t head, count;
+  LogEntry e[24];
+};
+RTC_NOINIT_ATTR ProxyLog g_log;
+constexpr uint32_t LOG_MAGIC = 0x0B1B7E57;
+portMUX_TYPE g_logMux = portMUX_INITIALIZER_UNLOCKED;
+
+void plog(const char *fmt, ...) {
+  LogEntry e;
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(e.text, sizeof e.text, fmt, ap);
+  va_end(ap);
+  e.ms = millis(); e.heap = ESP.getFreeHeap();
+  portENTER_CRITICAL(&g_logMux);
+  if (g_log.magic == LOG_MAGIC) {
+    e.boot = g_log.boot;
+    g_log.e[g_log.head] = e;
+    g_log.head = (g_log.head + 1) % (sizeof g_log.e / sizeof g_log.e[0]);
+    if (g_log.count < sizeof g_log.e / sizeof g_log.e[0]) ++g_log.count;
+  }
+  portEXIT_CRITICAL(&g_logMux);
+}
+
+const char *resetReasonText(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_POWERON: return "power-on";
+    case ESP_RST_SW: return "software restart";
+    case ESP_RST_PANIC: return "CRASH (panic)";
+    case ESP_RST_INT_WDT: return "CRASH (interrupt watchdog)";
+    case ESP_RST_TASK_WDT: return "CRASH (task watchdog)";
+    case ESP_RST_WDT: return "CRASH (watchdog)";
+    case ESP_RST_BROWNOUT: return "brownout (supply voltage dip)";
+    case ESP_RST_DEEPSLEEP: return "deep sleep";
+    case ESP_RST_EXT: return "external reset";
+    default: return "unknown";
+  }
+}
 uint8_t g_appliedDuty = 0xFF;                        // task only
 uint8_t g_appliedMode = 0;                           // what the task last set up (task only)
 bool g_bleReady = false;
@@ -347,6 +397,7 @@ class Radio : public Backend {
         ble_addr_t peer;
         peer.type = n.addressType;
         intToAddr(address, peer.val);
+        plog("connect %s", formatMac(address).c_str());
         int rc = ble_gap_connect(BLE_OWN_ADDR_PUBLIC, &peer, CONNECT_TIMEOUT_MS, nullptr, gapEvent, slotArg(slot));
         if (rc) {
           n.state = C_FREE; n.owner = nullptr;
@@ -357,6 +408,7 @@ class Radio : public Backend {
         return;
       }
       case REQUEST_DISCONNECT:
+        plog("disconnect req %s", formatMac(address).c_str());
         if (!c) { s.sendConnection(address, false, 0, 0); return; }
         c->owner = &s;
         if (c->state == C_CONNECTING) { ble_gap_conn_cancel(); return; }   // answered by EV_CONNECT_FAILED
@@ -377,6 +429,7 @@ class Radio : public Backend {
   void getServices(Session &s, uint64_t address) override {
     Conn *c = ready(s, address, 0);
     if (!c) return;
+    plog("services %s", formatMac(address).c_str());
     opBegin();
     int rc = ble_gattc_disc_all_svcs(c->handle, svcCb, opArg());
     if (!rc) rc = opWait();
@@ -386,6 +439,8 @@ class Radio : public Backend {
       GattService out;
       out.uuid = toUuid(svc.uuid);
       out.handle = svc.start_handle;
+      // the link can drop in the middle of discovery: stop at once instead of timing out step by step
+      if (ble_gap_conn_find(c->handle, nullptr) != 0) { s.sendGattError(address, svc.start_handle, BLE_HS_ENOTCONN); plog("services aborted: link lost"); return; }
       opBegin();
       rc = ble_gattc_disc_all_chrs(c->handle, svc.start_handle, svc.end_handle, chrCb, opArg());
       if (!rc) rc = opWait();
@@ -409,6 +464,7 @@ class Radio : public Backend {
       s.sendService(address, out);   // one message per service, like ESPHome, so no frame gets large
     }
     s.sendServicesDone(address);
+    plog("services done (%u)", (unsigned)services.size());
   }
 
   void readAttr(Session &s, uint64_t address, uint16_t handle) {
@@ -509,12 +565,15 @@ void handleEvent(Event &e) {
     case EV_MTU:
       c.mtu = uint16_t(e.status);
       if (c.state == C_MTU) {
+        plog("connected %s mtu %u", formatMac(c.address).c_str(), (unsigned)c.mtu);
         c.state = C_CONNECTED;
         if (c.owner) c.owner->sendConnection(c.address, true, c.mtu, 0);
       }
       break;
     case EV_CONNECT_FAILED:
     case EV_DISCONNECTED: {
+      plog("%s %s reason %d", e.kind == EV_DISCONNECTED ? "disconnected" : "connect failed",
+           formatMac(c.address).c_str(), (int)e.status);
       Session *owner = c.owner;
       uint64_t address = c.address;
       // asked for it: a clean "disconnected", not an error
@@ -624,6 +683,7 @@ void proxyTask(void *) {
         slot->sock = incoming; slot->sock.setNoDelay(true);
         slot->session.reset(new Session(g_info, g_radio));
         slot->lastRx = now;
+        plog("api client connected");
       } else if (incoming) incoming.stop();
     }
 
@@ -643,8 +703,13 @@ void proxyTask(void *) {
         cl.lastRx = millis();
         alive = cl.session->feed(buf, size_t(n));
       }
-      if (alive && millis() - cl.lastRx > CLIENT_SILENCE_MS) alive = false;
-      if (!alive) { dropClient(cl); continue; }
+      bool silent = alive && millis() - cl.lastRx > CLIENT_SILENCE_MS;
+      if (silent) alive = false;
+      if (!alive) {
+        plog("api client gone (%s)", silent ? "silent" : cl.sock.connected() ? "protocol" : "closed");
+        dropClient(cl);
+        continue;
+      }
       if (cl.session->helloDone()) ++clients;
       if (cl.session->advertisementsWanted()) ++subscribers;
     }
@@ -743,6 +808,9 @@ void ble_proxy_init(WebServer *server) {
   if (g_duty > 2) g_duty = 1;
   if (g_mode > 2 || (g_mode == 2 && !OBI_PROXY_ACTIVE)) g_mode = g_mode == 2 ? 1 : 0;
   if (g_mode && ensureRuntime()) startBle();
+  if (g_log.magic != LOG_MAGIC) { memset(&g_log, 0, sizeof g_log); g_log.magic = LOG_MAGIC; }
+  ++g_log.boot;
+  plog("boot: %s, mode %u", resetReasonText(esp_reset_reason()), (unsigned)g_mode);
   Serial.printf("[proxy] Bluetooth proxy %s\n", g_mode == 0 ? "off" : g_mode == 1 ? "passive" : "active (experimental)");
 }
 
@@ -752,6 +820,7 @@ void ble_proxy_pause(bool paused) {
   g_paused = paused;
   if (!paused || !g_task) return;
   for (int i = 0; i < 100 && !g_pauseDone; ++i) delay(10);   // the task frees its buffers within one loop
+  plog("paused for firmware update");
   Serial.printf("[proxy] %s for firmware update (heap %u)\n", g_pauseDone ? "paused" : "pause pending", (unsigned)ESP.getFreeHeap());
 }
 
@@ -835,8 +904,30 @@ void ble_proxy_configure() {
   if (!ok) { g_server->send(503, "application/json", "{\"error\":\"storage\"}"); return; }
   g_mode = mode;
   if (mode && ensureRuntime()) startBle();   // here on the web task, before the proxy task looks again
+  plog("mode -> %u", (unsigned)mode);
   Serial.printf("[proxy] mode -> %u%s\n", mode, mode && !g_bleReady ? " (reboot required)" : "");
   ble_proxy_status();
+}
+
+void ble_proxy_log() {
+  String t = "Bluetooth proxy event log (newest last). Entries survive crashes and resets, not power cuts.\n";
+  t += "current boot #" + String(g_log.boot) + ": " + resetReasonText(esp_reset_reason()) + "\n\n";
+  LogEntry copy[sizeof g_log.e / sizeof g_log.e[0]];
+  uint16_t n, head;
+  portENTER_CRITICAL(&g_logMux);
+  n = g_log.magic == LOG_MAGIC ? g_log.count : 0; head = g_log.head;
+  memcpy(copy, g_log.e, sizeof copy);
+  portEXIT_CRITICAL(&g_logMux);
+  const uint16_t size = sizeof copy / sizeof copy[0];
+  for (uint16_t i = 0; i < n; ++i) {
+    const LogEntry &e = copy[(head + size - n + i) % size];
+    char line[96];
+    snprintf(line, sizeof line, "boot #%lu  %8.1f s  heap %6lu  %s\n", (unsigned long)e.boot, e.ms / 1000.0,
+             (unsigned long)e.heap, e.text);
+    t += line;
+  }
+  g_server->sendHeader("Cache-Control", "no-store");
+  g_server->send(200, "text/plain; charset=utf-8", t);
 }
 
 void ble_proxy_reset() {

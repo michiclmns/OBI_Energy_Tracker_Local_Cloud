@@ -27,6 +27,7 @@ bool ble_proxy_needs_ble();               // a mode other than off is stored -- 
 void ble_proxy_web_service(bool wifiUp);  // mDNS upkeep; call about once a second from the web task
 void ble_proxy_status();                  // GET  /api/bleproxy
 void ble_proxy_configure();               // POST /api/bleproxy  mode=0|1|2
+void ble_proxy_log();                     // GET  /api/bleproxy/log  (text; survives crashes)
 void ble_proxy_reset();                   // factory reset: back to off
 // Firmware update: close port 6053, drop Home Assistant, stop scanning and GATT links, so their buffers
 // are free before the flash write starts (blocks until the proxy task has done it, at most ~1 s).

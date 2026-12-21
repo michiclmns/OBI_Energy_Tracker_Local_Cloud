@@ -502,6 +502,7 @@ static String statusJson() {
   { float t = gwTempC(); j += ",\"temp_c\":" + (isnan(t) ? String("null") : String(t, 1)); }
   j += ",\"pair_remaining_s\":" + String(gw_pair_remaining_s());
   j += ",\"uptime_s\":" + String(gw_uptime_s());
+  j += ",\"reset_reason\":" + String((int)esp_reset_reason());   // esp_reset_reason_t: 4 panic, 5-7 watchdog, 9 brownout
   // free_heap = total free (can be fragmented); max_alloc_heap = largest single block actually
   // allocatable right now. A reader-firmware OTA needs ONE contiguous malloc for the whole image
   // (see gw_ota_begin) -- max_alloc_heap is what decides whether that succeeds, not free_heap.
@@ -3471,6 +3472,7 @@ static void startServices() {
 #ifdef OBI_BLE_PROXY
   server.on("/api/bleproxy", HTTP_GET, guard(ble_proxy_status));
   server.on("/api/bleproxy", HTTP_POST, guard(ble_proxy_configure));
+  server.on("/api/bleproxy/log", HTTP_GET, guard(ble_proxy_log));
 #endif
 #ifdef OBI_BTHOME
   server.on("/api/bthome", HTTP_GET, guard(bthome_status));

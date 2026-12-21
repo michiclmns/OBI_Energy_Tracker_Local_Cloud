@@ -199,6 +199,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class=msg id=pxhow style="margin-top:10px"></div>
   <div class=row><button onclick=savePx()><span id=bpx>Speichern</span></button>
    <button class=g id=pxreboot onclick=pxReboot() style=display:none><span id=bpxreboot>Jetzt neu starten</span></button>
+   <a class=msg href="/api/bleproxy/log" target=_blank id=pxlog style="margin-left:auto">Protokoll</a>
    <span class=msg id=pxmsg></span></div>
  </div>
 
@@ -734,7 +735,7 @@ async function loadPx(){try{
   $('opx1').textContent=t('Passiv — leitet BLE-Advertisements weiter (Sensoren, Anwesenheit)','Passive — forwards BLE advertisements (sensors, presence)');
   $('opx2').textContent=t('Aktiv (experimentell) — zusätzlich Verbindungen, z. B. SwitchBot','Active (experimental) — also connections, e.g. SwitchBot');
   $('opx2').disabled=p.active_supported===false;
-  $('bpx').textContent=t('Speichern','Save');$('bpxreboot').textContent=t('Jetzt neu starten','Reboot now');
+  $('bpx').textContent=t('Speichern','Save');$('pxlog').textContent=t('Protokoll','Log');$('bpxreboot').textContent=t('Jetzt neu starten','Reboot now');
   $('pxnote').textContent=t('Home Assistant nutzt das Gateway als Bluetooth-Empfänger (wie ein ESPHome-Proxy).','Home Assistant uses the gateway as a Bluetooth receiver (like an ESPHome proxy).');
   $('lpxduty').textContent=t('Empfangszeit','Listening time');
   $('opxd0').textContent=t('10 % — schont das WLAN am meisten','10 % — easiest on WiFi');
