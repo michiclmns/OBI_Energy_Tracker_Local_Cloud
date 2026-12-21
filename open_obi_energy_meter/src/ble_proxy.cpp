@@ -89,14 +89,19 @@ volatile bool g_paused = false, g_pauseDone = false;   // firmware update in pro
 // RTC_NOINIT memory keeps its content through a panic, watchdog or software reset (not a power cut), so
 // after an unexpected reboot /api/bleproxy/log still shows the last events of the previous run, next to
 // the reason the chip gives for that reboot.
-struct LogEntry { uint32_t boot, ms, heap; char text[44]; };
+struct LogEntry { uint32_t boot, ms, heap, low; char text[44]; };
 struct ProxyLog {
   uint32_t magic, boot;
   uint16_t head, count;
   LogEntry e[24];
 };
 RTC_NOINIT_ATTR ProxyLog g_log;
-constexpr uint32_t LOG_MAGIC = 0x0B1B7E57;
+constexpr uint32_t LOG_MAGIC = 0x0B1B7E58;
+// Lowest free heap since the previous log line, sampled every 5 ms: shows in which step a short dip
+// happens (connect, discovery, disconnect ...) -- the IDF minimum only says that one happened.
+volatile uint32_t g_winLow = UINT32_MAX;
+esp_timer_handle_t g_sampler = nullptr;
+void heapSample(void *) { uint32_t h = esp_get_free_heap_size(); if (h < g_winLow) g_winLow = h; }
 portMUX_TYPE g_logMux = portMUX_INITIALIZER_UNLOCKED;
 
 void plog(const char *fmt, ...) {
@@ -105,7 +110,8 @@ void plog(const char *fmt, ...) {
   va_start(ap, fmt);
   vsnprintf(e.text, sizeof e.text, fmt, ap);
   va_end(ap);
-  e.ms = millis(); e.heap = ESP.getFreeHeap();
+  e.ms = millis(); e.heap = ESP.getFreeHeap(); e.low = g_winLow; g_winLow = UINT32_MAX;
+  if (e.low > e.heap) e.low = e.heap;
   portENTER_CRITICAL(&g_logMux);
   if (g_log.magic == LOG_MAGIC) {
     e.boot = g_log.boot;
@@ -410,7 +416,7 @@ void scanner(bool want) {
   NimBLEScan *scan = NimBLEDevice::getScan();
   bool running = scan->isScanning();
   if (want == running) { g_scanning = running; return; }
-  if (!want) { scan->stop(); g_scanning = false; return; }
+  if (!want) { scan->stop(); g_scanning = false; plog("scan off"); return; }
   scan->setScanCallbacks(&g_scanCallbacks, true);     // every advertisement, not just the first per device
   scan->setMaxResults(0);                              // keep nothing: forward and forget
   scan->setActiveScan(g_appliedMode == 2);
@@ -418,6 +424,7 @@ void scanner(bool want) {
   scan->setInterval(SCAN_TIMING[g_appliedDuty].intervalMs);
   scan->setWindow(SCAN_TIMING[g_appliedDuty].windowMs);
   g_scanning = scan->start(0, false, true);
+  plog("scan %s", g_scanning ? "on" : "start failed");
 }
 
 // ------------------------------------------------------------------------------------- backend
@@ -617,6 +624,7 @@ void handleEvent(Event &e) {
   if (c.state == C_FREE || c.gen != e.gen) { if (e.data) free(e.data); return; }
   switch (e.kind) {
     case EV_CONNECTED:
+      plog("link up %s", formatMac(c.address).c_str());
       c.handle = e.connHandle;
       if (!c.owner) {                    // its session went away while the link was being set up
         c.state = C_DISCONNECTING; ble_gap_terminate(c.handle, BLE_ERR_REM_USER_CONN_TERM);
@@ -883,6 +891,9 @@ void ble_proxy_init(WebServer *server) {
     esp_timer_create_args_t a = {};
     a.callback = guardTick; a.name = "proxyguard";
     if (esp_timer_create(&a, &g_guard) == ESP_OK) esp_timer_start_periodic(g_guard, 1000000);
+    esp_timer_create_args_t s = {};
+    s.callback = heapSample; s.name = "heapsample";
+    if (esp_timer_create(&s, &g_sampler) == ESP_OK) esp_timer_start_periodic(g_sampler, 5000);
   }
   // WiFi transitions with the driver's reason code (e.g. 200 beacon timeout, 201 no AP found,
   // 15 4-way handshake timeout): tells "the radio lost the router" apart from everything else.
@@ -1007,8 +1018,8 @@ void ble_proxy_log() {
   for (uint16_t i = 0; i < n; ++i) {
     const LogEntry &e = copy[(head + size - n + i) % size];
     char line[96];
-    snprintf(line, sizeof line, "boot #%lu  %8.1f s  heap %6lu  %s\n", (unsigned long)e.boot, e.ms / 1000.0,
-             (unsigned long)e.heap, e.text);
+    snprintf(line, sizeof line, "boot #%lu  %8.1f s  heap %6lu  low %6lu  %s\n", (unsigned long)e.boot, e.ms / 1000.0,
+             (unsigned long)e.heap, (unsigned long)e.low, e.text);
     t += line;
   }
   g_server->sendHeader("Cache-Control", "no-store");
