@@ -21,6 +21,8 @@
 #include <WebServer.h>
 #include <WiFi.h>
 #include <esp_attr.h>
+#include <esp_heap_caps.h>
+#include <esp_timer.h>
 #include <esp_mac.h>
 #include <esp_system.h>
 #include <stdarg.h>
@@ -49,11 +51,12 @@ namespace {
 
 constexpr uint16_t API_PORT = 6053;
 constexpr int MAX_CLIENTS = 2;                       // Home Assistant + one CLI/debug client
-constexpr int RING = 48;                             // advertisements buffered between flushes
+constexpr int RING = 24;                             // advertisements buffered between flushes (none dropped
+                                                     // at 10 % listening time on the live gateway)
 constexpr uint32_t FLUSH_MS = 100;
 constexpr uint32_t CLIENT_SILENCE_MS = 150000;       // HA pings every 60 s; 2.5 missed pings = gone
-constexpr size_t OUT_LIMIT = 6 * 1024;               // a client this far behind gets no more adverts
-constexpr uint32_t MIN_HEAP_FOR_ADVERTS = 20000;     // below this, advertisements are dropped, not queued
+constexpr size_t OUT_LIMIT = 4 * 1024;               // a client this far behind gets no more adverts
+constexpr uint32_t MIN_HEAP_FOR_ADVERTS = 24000;     // below this, advertisements are dropped, not queued
 constexpr uint32_t GATT_TIMEOUT_MS = 10000;
 constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;
 constexpr uint32_t MIN_HEAP_FOR_CONNECT = 28000;     // one GATT connection + discovery, measured with margin
@@ -73,11 +76,12 @@ volatile uint8_t g_mode = 0;                         // configured mode (0 off, 
 // rarely -- Home Assistant then sees them seldom and with stale, mostly weak readings.
 struct ScanTiming { uint16_t windowMs, intervalMs; };
 constexpr ScanTiming SCAN_TIMING[3] = {
-  {30, 320},       // 0  ~9 %:  ESPHome's tracker default, leaves the radio to WiFi
-  {160, 320},      // 1  50 %:  default here
+  {30, 320},       // 0  ~9 %:  ESPHome's tracker default, leaves the radio to WiFi -- default here
+  {160, 320},      // 1  50 %:  ~5x the advertisements -> ~5x the short-lived NimBLE allocations;
+                   //           on the C3 this was followed by heap starvation within minutes to an hour
   {1100, 1100},    // 2  100 %: what ESPHome's ready-made Bluetooth proxy firmware uses
 };
-volatile uint8_t g_duty = 1;
+volatile uint8_t g_duty = 0;
 volatile bool g_paused = false, g_pauseDone = false;   // firmware update in progress, see ble_proxy_pause()
 
 // ---- event log that survives a crash ------------------------------------------------------------------
@@ -117,9 +121,62 @@ void plog(const char *fmt, ...) {
 // diagnosed or used. Panics and stuck tasks already reboot via the IDF watchdogs; these two cover the
 // quiet failures they do not see. Both run on the proxy task, independent of the web task that normally
 // does the WiFi retries, and both leave a line in the log before restarting.
+// Failed allocations, recorded by the IDF hook (any task, any size) and logged later by the proxy task --
+// the hook itself only stores numbers, it runs inside the allocator's failure path.
+volatile uint32_t g_allocFails = 0, g_allocFailSize = 0;
+char g_allocFailTask[16] = "";
+void onAllocFailed(size_t size, uint32_t caps, const char *) {
+  ++g_allocFails;
+  g_allocFailSize = size;
+  const char *n = pcTaskGetName(nullptr);
+  strncpy(g_allocFailTask, n ? n : "?", sizeof g_allocFailTask - 1);
+}
+
 constexpr uint32_t WIFI_DOWN_RESTART_MS = 5UL * 60 * 1000;
 constexpr uint32_t LOW_HEAP_BYTES = 10000;
 constexpr uint32_t LOW_HEAP_RESTART_MS = 30UL * 1000;
+constexpr uint32_t PROXY_STALL_MS = 2UL * 60 * 1000;   // its longest legit block: a 10 s GATT op / socket write
+constexpr uint32_t WEB_STALL_MS = 5UL * 60 * 1000;     // the web task legitimately blocks for the 3-min WiFi
+                                                       // portal and a GitHub OTA download
+volatile uint32_t g_proxyBeat = 0, g_webBeat = 0;
+esp_timer_handle_t g_guard = nullptr;
+
+// Runs once a second in the esp_timer task -- not in the proxy or web task, so it still acts when either
+// of them (or both) is stuck, which is exactly the case the IDF watchdogs miss: tasks blocked, idle task
+// happy, no network. Observed on the gateway: >10 min dark with an in-task watchdog that never fired.
+void guardTick(void *) {
+  static uint32_t wifiDownSince = 0, lowHeapSince = 0, lastAlive = 0, loggedMin = 16384, loggedFails = 0;
+  uint32_t t = millis();
+  // A firmware update owns the device -- but only for so long: an upload that dies half-way (client gone,
+  // network starved) never calls pause(false), and a guard that stays quiet forever is no guard.
+  static uint32_t pausedSince = 0;
+  if (g_paused) {
+    if (!pausedSince) pausedSince = t ? t : 1;
+    if (t - pausedSince < 3UL * 60 * 1000) { wifiDownSince = lowHeapSince = 0; return; }
+  } else pausedSince = 0;
+  if (WiFi.status() == WL_CONNECTED) wifiDownSince = 0;
+  else if (!wifiDownSince) wifiDownSince = t ? t : 1;
+  uint32_t heap = ESP.getFreeHeap();
+  if (heap >= LOW_HEAP_BYTES) lowHeapSince = 0;
+  else if (!lowHeapSince) { lowHeapSince = t ? t : 1; plog("low heap %u", (unsigned)heap); }
+  uint32_t minHeap = esp_get_minimum_free_heap_size();
+  if (minHeap + 512 < loggedMin) { loggedMin = minHeap; plog("new heap low %u", (unsigned)minHeap); }
+  if (g_allocFails != loggedFails) {
+    loggedFails = g_allocFails;
+    plog("ALLOC FAILED %u B in %s (#%u)", (unsigned)g_allocFailSize, g_allocFailTask, (unsigned)loggedFails);
+  }
+  if (t - lastAlive >= 60UL * 60 * 1000) { lastAlive = t; plog("alive: min heap since boot %u", (unsigned)minHeap); }
+  const char *why = nullptr;
+  if (pausedSince && t - pausedSince > 4UL * 60 * 1000) why = "firmware update stuck 4 min";
+  else if (wifiDownSince && t - wifiDownSince > WIFI_DOWN_RESTART_MS) why = "wifi down 5 min";
+  else if (lowHeapSince && t - lowHeapSince > LOW_HEAP_RESTART_MS) why = "heap < 10 KB for 30 s";
+  else if (g_proxyBeat && t - g_proxyBeat > PROXY_STALL_MS) why = "proxy task stalled 2 min";
+  else if (g_webBeat && t - g_webBeat > WEB_STALL_MS) why = "web task stalled 5 min";
+  if (why) {
+    plog("WATCHDOG restart: %s", why);
+    esp_restart();
+  }
+}
 
 const char *resetReasonText(esp_reset_reason_t r) {
   switch (r) {
@@ -653,32 +710,7 @@ void proxyTask(void *) {
   uint32_t lastFlush = 0;
   for (;;) {
     uint32_t now = millis();
-    {   // self-healing checks, once a second
-      static uint32_t lastCheck = 0, wifiDownSince = 0, lowHeapSince = 0, lastAlive = 0;
-      uint32_t t = millis();
-      if (t - lastCheck >= 1000) {
-        lastCheck = t;
-        bool up = WiFi.status() == WL_CONNECTED;
-        if (up) wifiDownSince = 0;
-        else if (!wifiDownSince) wifiDownSince = t ? t : 1;
-        uint32_t heap = ESP.getFreeHeap();
-        if (heap >= LOW_HEAP_BYTES) lowHeapSince = 0;
-        else if (!lowHeapSince) { lowHeapSince = t ? t : 1; plog("low heap %u", (unsigned)heap); }
-        const char *why = nullptr;
-        if (wifiDownSince && t - wifiDownSince > WIFI_DOWN_RESTART_MS && !g_paused) why = "wifi down 5 min";
-        if (lowHeapSince && t - lowHeapSince > LOW_HEAP_RESTART_MS) why = "heap < 10 KB for 30 s";
-        if (why) {
-          plog("WATCHDOG restart: %s", why);
-          Serial.printf("[proxy] watchdog restart: %s\n", why);
-          delay(200);
-          ESP.restart();
-        }
-        if (t - lastAlive >= 60UL * 60 * 1000) {   // hourly heartbeat: makes slow leaks visible in the log
-          lastAlive = t;
-          plog("alive: min heap since boot %u", (unsigned)esp_get_minimum_free_heap_size());
-        }
-      }
-    }
+    g_proxyBeat = millis();   // seen by the guard timer
     if (g_paused) {
       // Firmware update: the flash write needs the heap more than Home Assistant needs advertisements.
       for (Client &cl : g_clientSlots) if (cl.session || cl.sock) dropClient(cl);   // also ends GATT links
@@ -830,7 +862,7 @@ static bool ensureRuntime() {
   if (!g_op.done) g_op.done = xSemaphoreCreateBinary();
   if (!g_op.done) { g_error = "memory"; return false; }
 #endif
-  if (!g_events) g_events = xQueueCreate(OBI_PROXY_ACTIVE ? 24 : 1, sizeof(Event));
+  if (!g_events) g_events = xQueueCreate(OBI_PROXY_ACTIVE ? 10 : 1, sizeof(Event));
   if (!g_ring || !g_events) { g_error = "memory"; return false; }
   if (!g_task && xTaskCreate(proxyTask, "bleproxy", 6144, nullptr, 2, &g_task) != pdPASS) { g_error = "memory"; return false; }
   return true;
@@ -839,13 +871,19 @@ static bool ensureRuntime() {
 void ble_proxy_init(WebServer *server) {
   g_server = server;
   Preferences p;
-  if (p.begin("obiproxy", true)) { g_mode = p.getUChar("mode", 0); g_duty = p.getUChar("duty", 1); p.end(); }
-  if (g_duty > 2) g_duty = 1;
+  if (p.begin("obiproxy", true)) { g_mode = p.getUChar("mode", 0); g_duty = p.getUChar("duty", 0); p.end(); }
+  if (g_duty > 2) g_duty = 0;
   if (g_mode > 2 || (g_mode == 2 && !OBI_PROXY_ACTIVE)) g_mode = g_mode == 2 ? 1 : 0;
   if (g_mode && ensureRuntime()) startBle();
   if (g_log.magic != LOG_MAGIC) { memset(&g_log, 0, sizeof g_log); g_log.magic = LOG_MAGIC; }
   ++g_log.boot;
   plog("boot: %s, mode %u", resetReasonText(esp_reset_reason()), (unsigned)g_mode);
+  heap_caps_register_failed_alloc_callback(onAllocFailed);
+  if (!g_guard) {
+    esp_timer_create_args_t a = {};
+    a.callback = guardTick; a.name = "proxyguard";
+    if (esp_timer_create(&a, &g_guard) == ESP_OK) esp_timer_start_periodic(g_guard, 1000000);
+  }
   // WiFi transitions with the driver's reason code (e.g. 200 beacon timeout, 201 no AP found,
   // 15 4-way handshake timeout): tells "the radio lost the router" apart from everything else.
   WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
@@ -856,6 +894,7 @@ void ble_proxy_init(WebServer *server) {
 }
 
 bool ble_proxy_needs_ble() { return g_mode != 0; }
+void ble_proxy_web_heartbeat() { g_webBeat = millis(); }
 
 void ble_proxy_pause(bool paused) {
   g_paused = paused;
@@ -919,7 +958,9 @@ void ble_proxy_status() {
   j += ",\"reboot_required\":" + String(g_mode && !g_bleReady && !strcmp(g_error, "reboot") ? "true" : "false");
   j += ",\"error\":\"" + String(g_error) + "\"";
   j += ",\"free_heap\":" + String(ESP.getFreeHeap());
-  j += ",\"min_free_heap\":" + String(esp_get_minimum_free_heap_size()) + "}";
+  j += ",\"min_free_heap\":" + String(esp_get_minimum_free_heap_size());
+  j += ",\"alloc_fails\":" + String(g_allocFails);
+  j += ",\"task_stack_free\":" + String(g_task ? uxTaskGetStackHighWaterMark(g_task) : 0) + "}";
   g_server->sendHeader("Cache-Control", "no-store");
   g_server->send(200, "application/json", j);
 }
