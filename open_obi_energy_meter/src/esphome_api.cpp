@@ -81,11 +81,14 @@ std::string formatMac(uint64_t address) {
 
 namespace {
 
-// BluetoothGATTDescriptor / Characteristic / Service carry the UUID either as short_uuid (API 1.12+, for
-// the 16/32-bit SIG range) or as two uint64 halves, high first.
-void uuidFields(Writer &w, const Uuid &uuid, uint32_t splitField, uint32_t shortField) {
-  if (uuid.shortUuid) { w.u32(shortField, uuid.shortUuid); return; }
+// BluetoothGATTDescriptor / Characteristic / Service carry the UUID either as short_uuid (for the 16/32-bit
+// SIG range, understood by clients from API 1.12 on) or as two uint64 halves, high first. Older clients
+// (e.g. aioesphomeapi 36, API 1.10) only read the halves, so short UUIDs are expanded on the Bluetooth
+// base UUID 0000xxxx-0000-1000-8000-00805f9b34fb for them -- the same rule ESPHome applies.
+void uuidFields(Writer &w, const Uuid &uuid, uint32_t splitField, uint32_t shortField, bool shortOk) {
+  if (uuid.shortUuid && shortOk) { w.u32(shortField, uuid.shortUuid); return; }
   uint64_t halves[2] = {uuid.high, uuid.low};
+  if (uuid.shortUuid) { halves[0] = (uint64_t(uuid.shortUuid) << 32) | 0x00001000ULL; halves[1] = 0x800000805F9B34FBULL; }
   w.packedU64(splitField, halves, 2);
 }
 
@@ -177,7 +180,12 @@ bool Session::handle(uint32_t type, const uint8_t *payload, size_t size) {
 
   switch (type) {
     case HELLO_REQUEST: {
-      while (r.next(f)) if (f.number == 1 && f.wireType == 2) clientInfo_.assign((const char *)f.data, f.size);
+      while (r.next(f)) {
+        if (f.number == 1 && f.wireType == 2) clientInfo_.assign((const char *)f.data, f.size);
+        else if (f.number == 2) u1 = uint32_t(f.value);           // client api_version_major
+        else if (f.number == 3) u2 = uint32_t(f.value);           // client api_version_minor
+      }
+      shortUuids_ = u1 > 1 || (u1 == 1 && u2 >= 12);
       if (!r.ok()) return false;
       std::string out;
       Writer w(out);
@@ -189,8 +197,9 @@ bool Session::handle(uint32_t type, const uint8_t *payload, size_t size) {
       hello_ = true;
       return true;
     }
-    case AUTHENTICATION_REQUEST:      // sent by older clients even without a password; never answered
-      return true;                    // (no answer = success, see aioesphomeapi _connect_hello_login)
+    case AUTHENTICATION_REQUEST:      // ConnectRequest: clients that log in (aioesphomeapi with login=True,
+      frame(AUTHENTICATION_RESPONSE, std::string());   // e.g. 36.x) wait for this; empty = password OK
+      return true;
     case DISCONNECT_REQUEST:
       frame(DISCONNECT_RESPONSE, std::string());
       return false;
@@ -309,18 +318,18 @@ void Session::sendService(uint64_t address, const GattService &service) {
   std::string payload, svc, chr, dsc;
   Writer w(payload), sw(svc);
   w.u64(1, address);
-  uuidFields(sw, service.uuid, 1, 4);
+  uuidFields(sw, service.uuid, 1, 4, shortUuids_);
   sw.u32(2, service.handle);
   for (const GattCharacteristic &c : service.characteristics) {
     chr.clear();
     Writer cw(chr);
-    uuidFields(cw, c.uuid, 1, 5);
+    uuidFields(cw, c.uuid, 1, 5, shortUuids_);
     cw.u32(2, c.handle);
     cw.u32(3, c.properties);
     for (const GattDescriptor &d : c.descriptors) {
       dsc.clear();
       Writer dw(dsc);
-      uuidFields(dw, d.uuid, 1, 3);
+      uuidFields(dw, d.uuid, 1, 3, shortUuids_);
       dw.u32(2, d.handle);
       cw.message(4, dsc);
     }
