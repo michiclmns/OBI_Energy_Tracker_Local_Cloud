@@ -174,6 +174,7 @@ class Session {
   bool feed(const uint8_t *data, size_t size);
 
   std::string out;                    // encoded frames waiting for the socket
+  const char *rejected = nullptr;     // why feed() closed the session (for the log)
   bool helloDone() const { return hello_; }
   bool advertisementsWanted() const { return hello_ && rawAdvertisements_; }
   const std::string &clientInfo() const { return clientInfo_; }

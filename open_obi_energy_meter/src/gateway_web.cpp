@@ -1424,6 +1424,11 @@ static bool tlsHeapOk() { return ESP.getMaxAllocHeap() >= 40 * 1024; }
 
 static bool githubLatest(String &tag, String &url, int *codeOut = nullptr) {
   if (codeOut) *codeOut = 0;
+#ifdef OBI_NO_GITHUB
+  // Own build without GitHub updates: no TLS connection ever (it needs ~50 KB the BT proxy cannot spare)
+  if (codeOut) *codeOut = -2;
+  return false;
+#endif
   if (WiFi.status() != WL_CONNECTED) return false;
   if (!tlsHeapOk()) { if (codeOut) *codeOut = -2; return false; }
   WiFiClientSecure cli; cli.setInsecure();
@@ -1678,6 +1683,9 @@ static void ghOtaTask(void *) {
 // command. Returns nullptr once the task is running, else a short error code. Must run on webTask: it
 // publishes the "in progress" update state on the shared PubSubClient right before ghOtaTask() drops MQTT.
 static const char *ghStartOta() {
+#ifdef OBI_NO_GITHUB
+  return "heap";
+#endif
   if (g_ghState == 1) return "busy";
   // Mutual exclusion with FTP: both are heap/WiFi-heavy at the exact moment this device can least afford it
   // (see today's GitHub-OTA-reliability investigation -- a single TLS connection + Update.begin() already
