@@ -1343,16 +1343,20 @@ static void handleSelfOtaUpload() {
     // this is just about not racing a live filesystem against the incoming flash write). This is THE
     // single choke point for self-OTA: browser upload, push.py, and any headless/remote trigger (cloud
     // path) all post here, so wrapping it here covers every caller in one place.
+    ble_proxy_pause(true);         // free the proxy's buffers first: the flash write needs the heap
     otaHist_prepareForFlash();
     s_selfOtaOk = Update.begin(UPDATE_SIZE_UNKNOWN);        // grow into the whole free OTA partition
-    if (!s_selfOtaOk) { Update.printError(Serial); otaHist_abortFlash(); }
+    if (!s_selfOtaOk) { Update.printError(Serial); otaHist_abortFlash(); ble_proxy_pause(false); }
     Serial.printf("[selfota] start: %s\n", up.filename.c_str());
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (s_selfOtaOk && Update.write(up.buf, up.currentSize) != up.currentSize) {
-      Update.printError(Serial); s_selfOtaOk = false; otaHist_abortFlash();
+      Update.printError(Serial); s_selfOtaOk = false; otaHist_abortFlash(); ble_proxy_pause(false);
     }
+  } else if (up.status == UPLOAD_FILE_ABORTED) {   // browser closed / connection dropped mid-upload
+    if (s_selfOtaOk) { Update.abort(); s_selfOtaOk = false; otaHist_abortFlash(); }
+    ble_proxy_pause(false);
   } else if (up.status == UPLOAD_FILE_END) {
-    if (s_selfOtaOk && !Update.end(true)) { Update.printError(Serial); s_selfOtaOk = false; otaHist_abortFlash(); }
+    if (s_selfOtaOk && !Update.end(true)) { Update.printError(Serial); s_selfOtaOk = false; otaHist_abortFlash(); ble_proxy_pause(false); }
     else if (s_selfOtaOk) Serial.printf("[selfota] ok, %u bytes — rebooting\n", up.totalSize);
   }
 }
@@ -1503,6 +1507,7 @@ static void ghOtaTask(void *) {
   mqtt.disconnect();
   // Same pause as the self-update path (see handleSelfOtaUpload) -- this is the OTHER of the two places
   // that call Update.begin(..., U_FLASH), so it needs the identical treatment.
+  ble_proxy_pause(true);           // free the proxy's buffers first: the flash write needs the heap
   otaHist_prepareForFlash();
   bool ok = false;
   String tag, url;
@@ -1656,7 +1661,7 @@ static void ghOtaTask(void *) {
   } else g_ghLastError = "no matching release asset found on GitHub for this board (" + String(FW_BUILD_TARGET) + ")";
   g_ghState = ok ? 2 : 3;
   if (ok) { delay(900); ESP.restart(); }
-  else otaHist_abortFlash();   // failed/rejected -- stay on current firmware, recover history right away
+  else { otaHist_abortFlash(); ble_proxy_pause(false); }   // failed/rejected -- stay on current firmware, recover history right away
   vTaskDelete(nullptr);
 }
 // Start ghOtaTask() -- shared by the settings page, the auto-update loop and the HA update entity's install
