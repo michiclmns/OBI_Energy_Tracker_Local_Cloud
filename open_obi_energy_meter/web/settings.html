@@ -738,11 +738,11 @@ async function loadPx(){try{
   $('bpx').textContent=t('Speichern','Save');$('pxlog').textContent=t('Protokoll','Log');$('bpxreboot').textContent=t('Jetzt neu starten','Reboot now');
   $('pxnote').textContent=t('Home Assistant nutzt das Gateway als Bluetooth-Empfänger (wie ein ESPHome-Proxy).','Home Assistant uses the gateway as a Bluetooth receiver (like an ESPHome proxy).');
   $('lpxduty').textContent=t('Empfangszeit','Listening time');
-  $('opxd0').textContent=t('10 % — schont das WLAN am meisten','10 % — easiest on WiFi');
-  $('opxd1').textContent=t('50 % — ausgewogen (Standard)','50 % — balanced (default)');
-  $('opxd2').textContent=t('100 % — fängt die meisten Pakete (wie ESPHome-Proxys)','100 % — catches the most packets (like ESPHome proxies)');
-  $('pxdutyhint').textContent=t('Mehr Empfangszeit = mehr empfangene Pakete und stabilere Werte, vor allem bei weiter entfernten Geräten. Die Signalstärke selbst hängt nur von Abstand, Wänden und Standort ab. Das WLAN bleibt verbunden, wird bei 100 % aber etwas langsamer.','More listening time = more packets received and steadier readings, especially for distant devices. Signal strength itself depends only on distance, walls and placement. WiFi stays connected but gets somewhat slower at 100 %.');
-  if(!pxInit){pxInit=true;$('pxmode').value=String(p.mode);$('pxduty').value=String(p.duty??1);pxWarn();}
+  $('opxd0').textContent=t('10 % — empfohlen (Standard)','10 % — recommended (default)');
+  $('opxd1').textContent=t('50 % — experimentell','50 % — experimental');
+  $('opxd2').textContent=t('100 % — experimentell','100 % — experimental');
+  $('pxdutyhint').textContent=t('Mehr Empfangszeit fängt mehr Pakete, aber jedes Paket kostet kurz Arbeitsspeicher. Auf dem Original-Gateway (C3) haben 50 % den Speicher so knapp gemacht, dass das Gateway offline ging. Dort 10 % verwenden.','More listening time catches more packets, but every packet briefly costs memory. On the original gateway (C3), 50 % made memory so tight that the gateway went offline. Use 10 % there.');
+  if(!pxInit){pxInit=true;$('pxmode').value=String(p.mode);$('pxduty').value=String(p.duty??0);pxWarn();}
   const ip=(window.__st&&window.__st.ip)||location.hostname;
   const conns=p.mode===2?' · '+t('Verbindungen','connections')+' '+p.connections+'/'+p.limit:'';
   $('pxstat').innerHTML=!p.mode?`<span class="dot idle"></span>${t('aus','off')}`

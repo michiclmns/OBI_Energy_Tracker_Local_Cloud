@@ -4422,6 +4422,7 @@ static void webTask(void *) {
     if (g_apReq) { g_apReq = false; g_apWindow.start(millis()); Serial.println("[web] button: setup-AP window opened"); }
     bthome_service();
     // WiFi (re)connect edge: MQTT + NTP.
+    ble_proxy_web_heartbeat();
     bool conn = WiFi.status() == WL_CONNECTED;
     if (conn != g_wifiOk) {
       g_wifiOk = conn;
