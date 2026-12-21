@@ -112,6 +112,15 @@ void plog(const char *fmt, ...) {
   portEXIT_CRITICAL(&g_logMux);
 }
 
+// ---- self-healing --------------------------------------------------------------------------------------
+// A gateway that drops off WiFi and never comes back (observed: >6 min, no ping, no reboot) cannot be
+// diagnosed or used. Panics and stuck tasks already reboot via the IDF watchdogs; these two cover the
+// quiet failures they do not see. Both run on the proxy task, independent of the web task that normally
+// does the WiFi retries, and both leave a line in the log before restarting.
+constexpr uint32_t WIFI_DOWN_RESTART_MS = 5UL * 60 * 1000;
+constexpr uint32_t LOW_HEAP_BYTES = 10000;
+constexpr uint32_t LOW_HEAP_RESTART_MS = 30UL * 1000;
+
 const char *resetReasonText(esp_reset_reason_t r) {
   switch (r) {
     case ESP_RST_POWERON: return "power-on";
@@ -644,6 +653,32 @@ void proxyTask(void *) {
   uint32_t lastFlush = 0;
   for (;;) {
     uint32_t now = millis();
+    {   // self-healing checks, once a second
+      static uint32_t lastCheck = 0, wifiDownSince = 0, lowHeapSince = 0, lastAlive = 0;
+      uint32_t t = millis();
+      if (t - lastCheck >= 1000) {
+        lastCheck = t;
+        bool up = WiFi.status() == WL_CONNECTED;
+        if (up) wifiDownSince = 0;
+        else if (!wifiDownSince) wifiDownSince = t ? t : 1;
+        uint32_t heap = ESP.getFreeHeap();
+        if (heap >= LOW_HEAP_BYTES) lowHeapSince = 0;
+        else if (!lowHeapSince) { lowHeapSince = t ? t : 1; plog("low heap %u", (unsigned)heap); }
+        const char *why = nullptr;
+        if (wifiDownSince && t - wifiDownSince > WIFI_DOWN_RESTART_MS && !g_paused) why = "wifi down 5 min";
+        if (lowHeapSince && t - lowHeapSince > LOW_HEAP_RESTART_MS) why = "heap < 10 KB for 30 s";
+        if (why) {
+          plog("WATCHDOG restart: %s", why);
+          Serial.printf("[proxy] watchdog restart: %s\n", why);
+          delay(200);
+          ESP.restart();
+        }
+        if (t - lastAlive >= 60UL * 60 * 1000) {   // hourly heartbeat: makes slow leaks visible in the log
+          lastAlive = t;
+          plog("alive: min heap since boot %u", (unsigned)esp_get_minimum_free_heap_size());
+        }
+      }
+    }
     if (g_paused) {
       // Firmware update: the flash write needs the heap more than Home Assistant needs advertisements.
       for (Client &cl : g_clientSlots) if (cl.session || cl.sock) dropClient(cl);   // also ends GATT links
@@ -811,6 +846,12 @@ void ble_proxy_init(WebServer *server) {
   if (g_log.magic != LOG_MAGIC) { memset(&g_log, 0, sizeof g_log); g_log.magic = LOG_MAGIC; }
   ++g_log.boot;
   plog("boot: %s, mode %u", resetReasonText(esp_reset_reason()), (unsigned)g_mode);
+  // WiFi transitions with the driver's reason code (e.g. 200 beacon timeout, 201 no AP found,
+  // 15 4-way handshake timeout): tells "the radio lost the router" apart from everything else.
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
+    plog("wifi lost, reason %u", (unsigned)info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t) { plog("wifi got ip"); }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
   Serial.printf("[proxy] Bluetooth proxy %s\n", g_mode == 0 ? "off" : g_mode == 1 ? "passive" : "active (experimental)");
 }
 
@@ -877,7 +918,8 @@ void ble_proxy_status() {
   j += ",\"port\":" + String(API_PORT) + ",\"name\":\"" + hostName() + "\",\"mac\":\"" + String(bt) + "\"";
   j += ",\"reboot_required\":" + String(g_mode && !g_bleReady && !strcmp(g_error, "reboot") ? "true" : "false");
   j += ",\"error\":\"" + String(g_error) + "\"";
-  j += ",\"free_heap\":" + String(ESP.getFreeHeap()) + "}";
+  j += ",\"free_heap\":" + String(ESP.getFreeHeap());
+  j += ",\"min_free_heap\":" + String(esp_get_minimum_free_heap_size()) + "}";
   g_server->sendHeader("Cache-Control", "no-store");
   g_server->send(200, "application/json", j);
 }
@@ -911,7 +953,9 @@ void ble_proxy_configure() {
 
 void ble_proxy_log() {
   String t = "Bluetooth proxy event log (newest last). Entries survive crashes and resets, not power cuts.\n";
-  t += "current boot #" + String(g_log.boot) + ": " + resetReasonText(esp_reset_reason()) + "\n\n";
+  t += "current boot #" + String(g_log.boot) + ": " + resetReasonText(esp_reset_reason()) + ", up " +
+       String(millis() / 1000) + " s, heap " + String(ESP.getFreeHeap()) + " (min " +
+       String(esp_get_minimum_free_heap_size()) + ")\n\n";
   LogEntry copy[sizeof g_log.e / sizeof g_log.e[0]];
   uint16_t n, head;
   portENTER_CRITICAL(&g_logMux);
