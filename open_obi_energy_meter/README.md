@@ -118,7 +118,7 @@ bind + ECDH). Everything was reverse-engineered from firmware `1.2.1`; details i
 | 11 | **Auto-update from GitHub** | pulls the newest release on a schedule (hours or days) — **off by default**, points at this repo or your own fork |
 | 12 | **Large on-device history** | daily summaries always in the small 128 KB partition; on the stock C3 gateway, raw samples use up to **~1.6 MB** of otherwise-unused OTA-partition space, and still survive a firmware update via a small guaranteed reserve |
 | 13 | **EcoFlow STREAM grid meter** | emulates an **everHome EcoTracker IR** (mDNS `_everhome._tcp` + `GET /v1/json`), so an EcoFlow STREAM Ultra / Ultra X / AC Pro adopts a reader **directly and fully locally** as its grid meter — no cloud, no extra device; off by default ([details](#ecoflow-stream)) |
-| 14 | **Home Assistant Bluetooth proxy** | speaks the ESPHome native API on port 6053, so Home Assistant adopts the gateway as a Bluetooth proxy — **passive** (forwards BLE advertisements) or **active, experimental** (also GATT connections, e.g. SwitchBot; not on the stock C3); off by default ([details](#ble-proxy)) |
+| 14 | **Home Assistant Bluetooth proxy** | speaks the ESPHome native API on port 6053, so Home Assistant adopts the gateway as a Bluetooth proxy — **passive** (forwards BLE advertisements) or **active, experimental** (also GATT connections, e.g. SwitchBot); off by default ([details](#ble-proxy)) |
 
 
 ## Home Assistant Bluetooth proxy <a id="ble-proxy"></a>
@@ -129,7 +129,7 @@ Settings → Home Assistant → **Bluetooth proxy**. Off by default; three modes
 |---|---|
 | Off | nothing — no scanning, port 6053 closed, Bluetooth RAM stays with the rest of the firmware |
 | Passive | every BLE advertisement in range (raw, batched) — enough for BTHome/Xiaomi/Govee/Inkbird sensors, presence, iBeacons |
-| Active *(experimental)* | additionally active scanning and up to `CONFIG_BT_NIMBLE_MAX_CONNECTIONS` GATT connections for integrations that connect, e.g. SwitchBot. **Not on the stock OBI C3 gateway**: its OTA slot must keep 256 KiB free for the history that survives updates, and NimBLE's GATT client does not fit next to it |
+| Active *(experimental)* | additionally active scanning and up to `CONFIG_BT_NIMBLE_MAX_CONNECTIONS` GATT connections (2 on the stock C3) for integrations that connect, e.g. SwitchBot. A board built with `CONFIG_BT_NIMBLE_ROLE_CENTRAL_DISABLED` offers passive only; the settings card then greys out Active |
 
 The gateway implements the part of the **ESPHome native API** a proxy needs (plaintext, no encryption key) and
 announces itself via mDNS as `_esphomelib._tcp`, so Home Assistant usually shows it under *Discovered*;
