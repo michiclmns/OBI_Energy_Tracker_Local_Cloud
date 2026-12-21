@@ -51,11 +51,12 @@ namespace {
 
 constexpr uint16_t API_PORT = 6053;
 constexpr int MAX_CLIENTS = 2;                       // Home Assistant + one CLI/debug client
-constexpr int RING = 48;                             // advertisements buffered between flushes
+constexpr int RING = 24;                             // advertisements buffered between flushes (none dropped
+                                                     // at 10 % listening time on the live gateway)
 constexpr uint32_t FLUSH_MS = 100;
 constexpr uint32_t CLIENT_SILENCE_MS = 150000;       // HA pings every 60 s; 2.5 missed pings = gone
-constexpr size_t OUT_LIMIT = 6 * 1024;               // a client this far behind gets no more adverts
-constexpr uint32_t MIN_HEAP_FOR_ADVERTS = 20000;     // below this, advertisements are dropped, not queued
+constexpr size_t OUT_LIMIT = 4 * 1024;               // a client this far behind gets no more adverts
+constexpr uint32_t MIN_HEAP_FOR_ADVERTS = 24000;     // below this, advertisements are dropped, not queued
 constexpr uint32_t GATT_TIMEOUT_MS = 10000;
 constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;
 constexpr uint32_t MIN_HEAP_FOR_CONNECT = 28000;     // one GATT connection + discovery, measured with margin
@@ -861,7 +862,7 @@ static bool ensureRuntime() {
   if (!g_op.done) g_op.done = xSemaphoreCreateBinary();
   if (!g_op.done) { g_error = "memory"; return false; }
 #endif
-  if (!g_events) g_events = xQueueCreate(OBI_PROXY_ACTIVE ? 24 : 1, sizeof(Event));
+  if (!g_events) g_events = xQueueCreate(OBI_PROXY_ACTIVE ? 10 : 1, sizeof(Event));
   if (!g_ring || !g_events) { g_error = "memory"; return false; }
   if (!g_task && xTaskCreate(proxyTask, "bleproxy", 6144, nullptr, 2, &g_task) != pdPASS) { g_error = "memory"; return false; }
   return true;
