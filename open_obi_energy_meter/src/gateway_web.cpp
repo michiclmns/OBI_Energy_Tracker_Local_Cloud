@@ -546,6 +546,9 @@ static String statusJson() {
          ",\"interval_h\":" + String(g_ghIntervalH) + ",\"next_check_s\":" + String(nextS) +
          ",\"state\":" + String(g_ghState) + ",\"last_err\":" + jstr(g_ghLastError.c_str()) + "}";
   }
+#ifdef OBI_NO_GITHUB
+  j += ",\"gh_off\":true";      // settings page hides the GitHub part of the Firmware card
+#endif
   { uint32_t nextS = 0;   // seconds until the next periodic FTP upload -- 0 when off/mid-upload, same shape as gh_auto
     if (g_ftpEnabled && g_ftpUseInterval) {
       uint64_t intervalMs = (uint64_t)g_ftpIntervalMin * 60000ULL;
@@ -3643,6 +3646,9 @@ static String rdrHealthTopic(const String &id) { return String(g_mqttTopic) + "/
 // no update_percentage: in_progress=true is sent once before the download, and the next publish after the
 // reconnect (failure) or reboot (success) clears it again.
 static void publishUpdateState(bool installing) {
+#ifdef OBI_NO_GITHUB
+  (void)installing; return;
+#endif
   if (!mqtt.connected()) return;
   String j = "{\"installed_version\":\"" FW_VERSION "\"";
   if (g_ghLatestTag.length()) {
@@ -3998,11 +4004,17 @@ static void publishGatewayDiscovery() {
     mqtt.publish(t.c_str(), p.c_str(), true); }
   // firmware update — HA's update platform: state JSON from publishUpdateState(), "Install" publishes
   // "install" to the command topic, which pulls the newest GitHub release (same path as Settings -> Firmware)
+#ifdef OBI_NO_GITHUB
+  // no GitHub updates in this build: remove the update entity (and its retained state) from HA
+  mqtt.publish(("homeassistant/update/" + uid + "/firmware/config").c_str(), "", true);
+  mqtt.publish(updTopic().c_str(), "", true);
+#else
   { String t = "homeassistant/update/" + uid + "/firmware/config";
     String p = "{\"name\":\"Firmware update\",\"uniq_id\":\"" + uid + "_fw_update\",\"stat_t\":\"" + updTopic() +
                "\",\"cmd_t\":\"" + installTopic() + "\",\"pl_inst\":\"install\",\"dev_cla\":\"firmware\""
                ",\"title\":\"Open OBI gateway firmware\",\"ent_cat\":\"config\"" + availa + "," + dev + "}";
     mqtt.publish(t.c_str(), p.c_str(), true); }
+#endif
 }
 
 // Remove a reader's discovery entities from HA by publishing empty retained configs, and drop its retained
@@ -4067,7 +4079,9 @@ static void mqttService() {
       String sub = String(g_mqttTopic) + "/+/set_interval";     // one wildcard level = reader id
       mqtt.subscribe(sub.c_str());
       mqtt.subscribe(rebootTopic().c_str());                    // <base>/gateway/<gwid>/reboot
-      mqtt.subscribe(installTopic().c_str());                   // <base>/gateway/<gwid>/update/install
+#ifndef OBI_NO_GITHUB
+      mqtt.subscribe(installTopic().c_str());
+#endif                   // <base>/gateway/<gwid>/update/install
       mqtt.publish(avt.c_str(), "online", true);
       publishGatewayDiscovery();
       g_updPubDirty = true;                                     // (re)assert the update state, see below

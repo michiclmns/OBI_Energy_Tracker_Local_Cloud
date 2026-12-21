@@ -256,6 +256,7 @@ button:disabled{opacity:.5;cursor:default}
  <div class=card>
   <h3>⬆ Firmware</h3>
   <div class=stat id=fwcur>…</div>
+  <div id=ghwrap>
   <div class=row style="margin-top:2px"><button class=g id=ghbtn onclick=ghCheck()>Auf Updates prüfen</button><button class=g id=ghdl onclick=ghUpdate()>Neueste neu laden</button></div>
   <div id=ghbox class=msg>GitHub wird geprüft…</div>
   <hr>
@@ -270,6 +271,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class=msg id=ghautonote style="margin:8px 0 0"></div>
   <div class=row><button onclick=saveGhAuto()><span id=bghauto>Speichern</span></button><span class=msg id=ghautomsg></span></div>
   <hr>
+  </div>
   <label id=lman2>Manuell flashen (.bin dieses Boards)</label>
   <input type=file id=file accept=.bin>
   <div class=bar id=bar><div class=fill id=fill></div></div>
@@ -405,6 +407,7 @@ async function load(){try{
   $('fwcur').innerHTML=`${t('Aktuell','Current')}: <code>${s.fw?s.fw.version:'?'}</code> (${s.fw?s.fw.target:''})`;
   if(s.lora_sf&&!loraSfc){loraSfc=true;$('lorasf').value=s.lora_sf;loraSfChanged();}
   if(s.lora_sf)$('lorastat').innerHTML=`${t('Aktiv seit letztem Neustart','Active since last reboot')}: <code>SF${s.lora_sf}</code>`;
+  if(s.gh_off&&!window.__ghoff){window.__ghoff=1;$('ghwrap').style.display='none';}
   if(s.gh_auto&&!ghc){ghc=true;$('ghauto').checked=!!s.gh_auto.enabled;$('ghrepo').value=s.gh_auto.repo||'';
    let h=s.gh_auto.interval_h||24;
    if(h>=24&&h%24===0){$('ghivlu').value=24;$('ghivln').value=h/24;}else{$('ghivlu').value=1;$('ghivln').value=h;}}
@@ -762,5 +765,5 @@ async function savePx(){const m=$('pxmsg');m.textContent='…';
  catch(e){m.textContent=t('Speichern fehlgeschlagen','save failed');}}
 function pxReboot(){if(!confirm(t('Gateway jetzt neu starten, damit Bluetooth startet?','Reboot the gateway now so Bluetooth starts?')))return;
  $('pxmsg').textContent=t('Neustart…','rebooting…');fetch('/api/reboot',{method:'POST'}).catch(()=>{});setTimeout(()=>location.reload(),9000);}
-load().then(loadReaders);loadBle();loadPx();ghCheck();setInterval(()=>{if(!ghBusy){load();loadBle();loadPx();}},5000);   // keep WiFi/MQTT status + the device clock fresh -- but not while a GitHub OTA is running, see ghUpdate()
+load().then(()=>{loadReaders();if(!window.__ghoff)ghCheck();});loadBle();loadPx();setInterval(()=>{if(!ghBusy){load();loadBle();loadPx();}},5000);   // keep WiFi/MQTT status + the device clock fresh -- but not while a GitHub OTA is running, see ghUpdate()
 </script></body></html>
