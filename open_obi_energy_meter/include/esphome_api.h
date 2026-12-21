@@ -25,7 +25,7 @@ namespace esphome_api {
 
 // Message type ids (api.proto `option (id)`).
 enum MessageType : uint32_t {
-  HELLO_REQUEST = 1, HELLO_RESPONSE = 2, AUTHENTICATION_REQUEST = 3,
+  HELLO_REQUEST = 1, HELLO_RESPONSE = 2, AUTHENTICATION_REQUEST = 3, AUTHENTICATION_RESPONSE = 4,
   DISCONNECT_REQUEST = 5, DISCONNECT_RESPONSE = 6, PING_REQUEST = 7, PING_RESPONSE = 8,
   DEVICE_INFO_REQUEST = 9, DEVICE_INFO_RESPONSE = 10, LIST_ENTITIES_REQUEST = 11,
   LIST_ENTITIES_DONE_RESPONSE = 19,
@@ -200,6 +200,7 @@ class Session {
   std::string in_;
   std::string clientInfo_;
   bool hello_ = false, rawAdvertisements_ = false, closed_ = false;
+  bool shortUuids_ = false;           // client announced API >= 1.12, which knows short_uuid
 };
 
 // helpers shared with the backends
