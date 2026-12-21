@@ -32,9 +32,8 @@
 
 #include <memory>
 
-// Active mode needs NimBLE's central role (GATT client). The stock C3 build leaves it out: its OTA slot
-// has to keep 256 KiB free at the end for the history that survives a firmware update, and the GATT
-// client does not fit into what remains. Boards without that constraint get both modes.
+// Active mode needs NimBLE's central role (GATT client). A build that leaves the role out
+// (CONFIG_BT_NIMBLE_ROLE_CENTRAL_DISABLED, e.g. to save ~65 KB of flash) offers passive only.
 #if CONFIG_BT_NIMBLE_ROLE_CENTRAL
 #define OBI_PROXY_ACTIVE 1
 #else
