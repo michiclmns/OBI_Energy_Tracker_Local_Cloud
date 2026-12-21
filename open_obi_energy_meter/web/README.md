@@ -11,11 +11,3 @@ authentication remains in `gateway_web.cpp`; JSON APIs are not compressed.
 Run `python -m pytest tests/test_web_assets.py -q` to check every generated page
 through the production response helper, including headers, binary length and
 decompression back to its original source bytes.
-
-## Theme
-
-All pages share the "Green Deck" look from `web/theme/theme.css`. Each page is served as its own gzip
-blob, so the stylesheet is copied into every page between `/*GD:theme*/` and `/*GD:end*/` rather than
-served separately. Edit `theme.css`, then run `python web/theme/sync_theme.py`;
-`tests/test_web_theme.py` fails while a page carries an outdated copy. Page-specific refinements sit
-right after the shared block, marked `/*GD:page*/`.
