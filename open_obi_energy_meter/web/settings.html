@@ -193,6 +193,9 @@ button:disabled{opacity:.5;cursor:default}
   <label id=lpxmode>Modus</label>
   <select id=pxmode onchange=pxWarn()><option value=0 id=opx0>Aus</option><option value=1 id=opx1>Passiv</option><option value=2 id=opx2>Aktiv (experimentell)</option></select>
   <div class=msg id=pxwarn style="margin-top:6px;color:var(--amber)"></div>
+  <label id=lpxduty>Empfangszeit</label>
+  <select id=pxduty><option value=0 id=opxd0>10 %</option><option value=1 id=opxd1>50 %</option><option value=2 id=opxd2>100 %</option></select>
+  <div class=msg id=pxdutyhint style="margin-top:6px"></div>
   <div class=msg id=pxhow style="margin-top:10px"></div>
   <div class=row><button onclick=savePx()><span id=bpx>Speichern</span></button>
    <button class=g id=pxreboot onclick=pxReboot() style=display:none><span id=bpxreboot>Jetzt neu starten</span></button>
@@ -733,7 +736,12 @@ async function loadPx(){try{
   $('opx2').disabled=p.active_supported===false;
   $('bpx').textContent=t('Speichern','Save');$('bpxreboot').textContent=t('Jetzt neu starten','Reboot now');
   $('pxnote').textContent=t('Home Assistant nutzt das Gateway als Bluetooth-Empfänger (wie ein ESPHome-Proxy).','Home Assistant uses the gateway as a Bluetooth receiver (like an ESPHome proxy).');
-  if(!pxInit){pxInit=true;$('pxmode').value=String(p.mode);pxWarn();}
+  $('lpxduty').textContent=t('Empfangszeit','Listening time');
+  $('opxd0').textContent=t('10 % — schont das WLAN am meisten','10 % — easiest on WiFi');
+  $('opxd1').textContent=t('50 % — ausgewogen (Standard)','50 % — balanced (default)');
+  $('opxd2').textContent=t('100 % — fängt die meisten Pakete (wie ESPHome-Proxys)','100 % — catches the most packets (like ESPHome proxies)');
+  $('pxdutyhint').textContent=t('Mehr Empfangszeit = mehr empfangene Pakete und stabilere Werte, vor allem bei weiter entfernten Geräten. Die Signalstärke selbst hängt nur von Abstand, Wänden und Standort ab. Das WLAN bleibt verbunden, wird bei 100 % aber etwas langsamer.','More listening time = more packets received and steadier readings, especially for distant devices. Signal strength itself depends only on distance, walls and placement. WiFi stays connected but gets somewhat slower at 100 %.');
+  if(!pxInit){pxInit=true;$('pxmode').value=String(p.mode);$('pxduty').value=String(p.duty??1);pxWarn();}
   const ip=(window.__st&&window.__st.ip)||location.hostname;
   const conns=p.mode===2?' · '+t('Verbindungen','connections')+' '+p.connections+'/'+p.limit:'';
   $('pxstat').innerHTML=!p.mode?`<span class="dot idle"></span>${t('aus','off')}`
@@ -747,7 +755,7 @@ async function loadPx(){try{
    `Home Assistant usually lists the gateway under <b>Settings → Devices &amp; services</b> as “Discovered: <code>${esc(p.name)}</code>”. Otherwise add the <b>ESPHome</b> integration with host <code>${esc(ip)}</code>, port <code>${p.port}</code>, encryption key empty.`):'';
  }catch(e){}}
 async function savePx(){const m=$('pxmsg');m.textContent='…';
- try{const r=await fetch('/api/bleproxy',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'mode='+$('pxmode').value});
+ try{const r=await fetch('/api/bleproxy',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'mode='+$('pxmode').value+'&duty='+$('pxduty').value});
   if(!r.ok)throw Error();m.textContent=t('gespeichert ✓','saved ✓');await loadPx();}
  catch(e){m.textContent=t('Speichern fehlgeschlagen','save failed');}}
 function pxReboot(){if(!confirm(t('Gateway jetzt neu starten, damit Bluetooth startet?','Reboot the gateway now so Bluetooth starts?')))return;

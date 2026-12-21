@@ -63,6 +63,18 @@ constexpr int MAX_CONN = 3;
 
 // ------------------------------------------------------------------------------------------- state
 volatile uint8_t g_mode = 0;                         // configured mode (0 off, 1 passive, 2 active)
+// Share of the time the radio listens (NVS "obiproxy"/"duty"). The C3 has one 2.4 GHz radio for WiFi and
+// Bluetooth; the coexistence scheduler hands it to WiFi whenever WiFi needs it, so a longer window costs
+// WiFi throughput, not WiFi connectivity. Short windows miss most packets of devices that advertise
+// rarely -- Home Assistant then sees them seldom and with stale, mostly weak readings.
+struct ScanTiming { uint16_t windowMs, intervalMs; };
+constexpr ScanTiming SCAN_TIMING[3] = {
+  {30, 320},       // 0  ~9 %:  ESPHome's tracker default, leaves the radio to WiFi
+  {160, 320},      // 1  50 %:  default here
+  {1100, 1100},    // 2  100 %: what ESPHome's ready-made Bluetooth proxy firmware uses
+};
+volatile uint8_t g_duty = 1;
+uint8_t g_appliedDuty = 0xFF;                        // task only
 uint8_t g_appliedMode = 0;                           // what the task last set up (task only)
 bool g_bleReady = false;
 const char *g_error = "";
@@ -284,10 +296,9 @@ void scanner(bool want) {
   scan->setScanCallbacks(&g_scanCallbacks, true);     // every advertisement, not just the first per device
   scan->setMaxResults(0);                              // keep nothing: forward and forget
   scan->setActiveScan(g_appliedMode == 2);
-  // ESPHome's defaults: a 30 ms window every 320 ms leaves the shared 2.4 GHz radio to WiFi ~90 % of
-  // the time, which the single-antenna C3 needs to stay responsive on the dashboard and MQTT.
-  scan->setInterval(320);
-  scan->setWindow(30);
+  g_appliedDuty = g_duty;
+  scan->setInterval(SCAN_TIMING[g_appliedDuty].intervalMs);
+  scan->setWindow(SCAN_TIMING[g_appliedDuty].windowMs);
   g_scanning = scan->start(0, false, true);
 }
 
@@ -557,6 +568,12 @@ bool startBle() {
   if (bthome_ble_released()) { g_error = "reboot"; return false; }
   if (!NimBLEDevice::isInitialized() && !NimBLEDevice::init("OBI-Gateway")) { g_error = "ble_init"; return false; }
   NimBLEDevice::setOwnAddrType(BLE_OWN_ADDR_PUBLIC);
+  // Scan requests (active mode) and GATT links at the C3's maximum of +21 dBm instead of the controller
+  // default +9 dBm: far peripherals hear the gateway better, so scan responses and connections hold up at
+  // range. Receive sensitivity -- the RSSI Home Assistant shows -- is not something a setting can change.
+  // BTHome's own advertising power is left as it was.
+  NimBLEDevice::setPower(21, NimBLETxPowerType::Scan);
+  NimBLEDevice::setPower(21, NimBLETxPowerType::Connection);
   g_bleReady = true; g_error = "";
   return true;
 }
@@ -623,6 +640,7 @@ void proxyTask(void *) {
 #if OBI_PROXY_ACTIVE
     for (Conn &c : g_conns) if (c.state == C_CONNECTING) connecting = true;
 #endif
+    if (g_bleReady && g_appliedMode && g_scanning && g_appliedDuty != g_duty) scanner(false);   // new timing
     if (g_bleReady && g_appliedMode) scanner(subscribers > 0 && !connecting);
 
     // advertisement batches
@@ -705,7 +723,8 @@ static bool ensureRuntime() {
 void ble_proxy_init(WebServer *server) {
   g_server = server;
   Preferences p;
-  if (p.begin("obiproxy", true)) { g_mode = p.getUChar("mode", 0); p.end(); }
+  if (p.begin("obiproxy", true)) { g_mode = p.getUChar("mode", 0); g_duty = p.getUChar("duty", 1); p.end(); }
+  if (g_duty > 2) g_duty = 1;
   if (g_mode > 2 || (g_mode == 2 && !OBI_PROXY_ACTIVE)) g_mode = g_mode == 2 ? 1 : 0;
   if (g_mode && ensureRuntime()) startBle();
   Serial.printf("[proxy] Bluetooth proxy %s\n", g_mode == 0 ? "off" : g_mode == 1 ? "passive" : "active (experimental)");
@@ -762,6 +781,7 @@ void ble_proxy_status() {
   j += ",\"adverts\":" + String(g_advTotal) + ",\"dropped\":" + String(g_advDropped) + ",\"rate\":" + String(g_rate);
   j += ",\"connections\":" + String(g_connUsed) + ",\"limit\":" + String(MAX_CONN);
   j += ",\"active_supported\":" + String(OBI_PROXY_ACTIVE ? "true" : "false");
+  j += ",\"duty\":" + String(g_duty);
   j += ",\"port\":" + String(API_PORT) + ",\"name\":\"" + hostName() + "\",\"mac\":\"" + String(bt) + "\"";
   j += ",\"reboot_required\":" + String(g_mode && !g_bleReady && !strcmp(g_error, "reboot") ? "true" : "false");
   j += ",\"error\":\"" + String(g_error) + "\"";
@@ -771,6 +791,15 @@ void ble_proxy_status() {
 }
 
 void ble_proxy_configure() {
+  if (g_server->hasArg("duty")) {          // may come alone or together with mode
+    String d = g_server->arg("duty");
+    if (d != "0" && d != "1" && d != "2") { g_server->send(400, "application/json", "{\"error\":\"duty\"}"); return; }
+    Preferences p;
+    if (!p.begin("obiproxy", false) || p.putUChar("duty", uint8_t(d.toInt())) != 1) { p.end(); g_server->send(503, "application/json", "{\"error\":\"storage\"}"); return; }
+    p.end();
+    g_duty = uint8_t(d.toInt());
+    if (!g_server->hasArg("mode")) { ble_proxy_status(); return; }
+  }
   if (!g_server->hasArg("mode")) { g_server->send(400, "application/json", "{\"error\":\"mode\"}"); return; }
   String v = g_server->arg("mode");
   if (v != "0" && v != "1" && v != "2") { g_server->send(400, "application/json", "{\"error\":\"mode\"}"); return; }
