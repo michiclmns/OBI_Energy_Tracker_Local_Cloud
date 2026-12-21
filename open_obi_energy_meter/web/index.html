@@ -161,6 +161,94 @@ footer b{font-family:var(--mono);color:var(--txt)}
  .icon{flex:1 1 calc(50% - 5px)}                     /* 2-up toolbar buttons on tiny phones */
  .seg{flex:1 1 100%}.seg button{flex:1}              /* DE/EN full width */
 }
+/*GD:theme*/
+/* Green Deck theme -- single source for every page in web/. Do not edit the copies inside the .html files:
+   edit this file and run `python web/theme/sync_theme.py`; tests/test_web_theme.py fails while they drift.
+   Fonts: the stacks name DM Sans / JetBrains Mono first and fall back to the system UI fonts. Nothing is
+   fetched from Google Fonts -- the gateway is often reached on its own setup hotspot without internet, and
+   a local device should not report every page view to a third party. */
+:root{--bg:#121212;--panel:#181818;--panel2:#282828;--panel3:#333;--line:#282828;--line2:#727272;
+ --txt:#fff;--dim:#a7a7a7;--dim2:#b3b3b3;--accent:#1db954;--accent2:#1ed760;--amber:#f59b23;--red:#e22134;
+ --blue:#5aa9ff;--purple:#b48cff;--rx:#1ed760;--tx:#f59b23;
+ --font:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+html{color-scheme:dark}
+body{background:var(--bg)!important;color:var(--txt);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent);color:#000}
+a{color:var(--txt)}
+header{background:#000!important;border-bottom:0!important;backdrop-filter:none!important}
+header b,h1{font-weight:800;letter-spacing:-.01em}
+header a{color:var(--dim2)!important;font-weight:700;text-decoration:none}
+header a:hover{color:var(--txt)!important}
+h2,h3{font-weight:700;letter-spacing:-.01em}
+/* buttons: pill primary, outlined secondary */
+button{font-family:var(--font);border-radius:9999px!important;transition:transform .12s,background .12s,border-color .12s,color .12s}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--txt);outline-offset:2px}
+button.b,button.p,.gd-primary{background:var(--accent)!important;border:0!important;color:#000!important;font-weight:700}
+button.b:hover:not(:disabled),button.p:hover:not(:disabled),.gd-primary:hover:not(:disabled){background:var(--accent2)!important;transform:scale(1.04)}
+button.g,button.icon,.icon{background:transparent!important;border:1px solid var(--line2)!important;color:var(--txt)!important;font-weight:700}
+button.g:hover:not(:disabled),.icon:hover{border-color:var(--txt)!important}
+button:disabled{opacity:.45;cursor:not-allowed}
+/* language switch + other segmented controls become chips */
+.seg,.langtog{background:transparent!important;border:0!important;gap:6px;overflow:visible!important}
+.seg button,.langtog button{background:var(--panel2)!important;color:var(--txt)!important;border:0!important;padding:6px 14px!important;font-weight:500!important}
+.seg button.act,.langtog button.on{background:#fff!important;color:#000!important}
+/* fields: filled, borderless, white ring on focus */
+input,select,textarea{background:var(--panel2)!important;border:1px solid transparent!important;color:var(--txt)!important;border-radius:4px!important;font-family:var(--font)}
+input::placeholder,textarea::placeholder{color:var(--dim2)}
+input:focus,select:focus,textarea:focus{outline:none!important;border-color:#fff!important}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+code,.mono,pre{font-family:var(--mono)}
+code{color:var(--accent2)}
+/* surfaces: elevation through brightness, no outlines */
+.card,.panel,.kpi,.box,.pill{background:var(--panel)!important;border:0!important;border-radius:8px}
+.card::before{display:none!important}
+.dot.on,.on.dot{background:var(--accent);box-shadow:none}
+.dot.off{background:var(--red)}.dot.idle{background:var(--line2)}
+.bar .fill,.fill{background:var(--accent)!important}
+hr{border-top-color:var(--line)!important}
+.msg,.cap,.dim,.sub,.meta{color:var(--dim)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#3e3e3e;border-radius:9999px}::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+input[type=file]{color:var(--dim)}
+input[type=file]::file-selector-button{background:transparent;color:#fff;border:1px solid var(--line2);border-radius:9999px;padding:5px 14px;margin-right:10px;font:700 13px var(--font);cursor:pointer}
+input[type=file]::file-selector-button:hover{border-color:#fff}
+/*GD:end*/
+/*GD:page*/header{padding:14px 24px}
+.logo{background:var(--accent)!important;box-shadow:none!important;color:#000;border-radius:9999px;width:38px;height:38px}
+h1{font-size:18px}.ghlink{color:var(--dim)!important;font-weight:500}
+button.icon{border:0!important;color:#b3b3b3!important;background:transparent!important;padding:7px 12px!important;font-size:14px!important}
+button.icon:hover,button.icon.act{color:#fff!important;background:#1a1a1a!important}
+.bar{gap:8px}.pill{background:#181818!important;border-radius:9999px!important;padding:6px 14px}
+.pill .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.wrap{max-width:1240px;padding:24px}
+.list{gap:16px}
+.card{padding:18px 20px!important;transition:background .2s}
+.card:hover{background:#1f1f1f!important}
+.hd .id{font-size:18px;font-family:var(--font);letter-spacing:0;font-weight:800}
+.tag{border:0!important;background:var(--panel2)!important;color:#fff!important;font-size:9px;letter-spacing:.1em;border-radius:9999px}
+.tag.meter{color:var(--accent2)!important}.tag.outlet{color:var(--amber)!important}.tag.pend{color:var(--amber)!important}
+.uuid{background:#121212!important;border:0!important;border-radius:4px}
+.uuid b{color:var(--dim2)}
+.mx{gap:10px}
+.mc{background:#212121!important;border:0!important;border-radius:8px;padding:11px 13px}
+.mc .l{font-size:11px;letter-spacing:.1em;font-weight:700}
+.mc .v{font-size:17px;font-family:var(--font);font-weight:700}
+.v.na{color:#535353}
+.batt{background:#121212}
+.mc .bh,.mc .be{background:var(--panel3)!important;border:0!important;border-radius:9999px!important}
+.mc.edit:not(.hid) .be{background:#1db95433!important}.mc.edit.hid .be{background:#e2213433!important}
+.ivseg{background:transparent!important;border:0!important;gap:6px}
+.ivseg button,.ivseg input{background:var(--panel2)!important;border:0!important;border-radius:9999px!important;color:#fff!important;padding:7px 12px}
+.ivseg button.act,.ivseg .set{background:var(--accent)!important;color:#000!important}
+.alert{background:#e221341a!important;border:0!important;border-radius:8px;box-shadow:inset 3px 0 0 var(--red)}
+.boot{background:#f59b231a!important;border:0!important;color:var(--amber)!important;border-radius:8px}
+.edb,.ren,.del{border-color:var(--line2)!important;border-radius:9999px!important}
+.edb.act{background:#1db95422!important;border-color:var(--accent)!important}
+.sorttog select{border-radius:9999px!important;height:auto;padding:5px 10px}
+footer{color:#535353}
+@media (max-width:760px){header{padding:11px 13px}.wrap{padding:14px 12px}.pill{flex:1 1 calc(50% - 4px);border-radius:8px!important}}
+
 </style></head><body>
 <header>
 <div class="htop"><div class="logo">⚡</div><div><h1>Open OBI Energy Tracker<a class="ghlink" href="https://github.com/atc1441/OBI_Energy_Tracker_Local_Cloud" target="_blank" rel="noopener" title="View this project on GitHub">GitHub ↗</a></h1><div class="sub" id="sub"></div></div>

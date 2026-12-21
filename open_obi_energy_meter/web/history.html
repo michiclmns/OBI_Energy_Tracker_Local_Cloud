@@ -63,6 +63,76 @@ input[type=number]{font-size:14px;background:var(--panel2);color:var(--txt);bord
  .kpi{flex:1 1 calc(50% - 5px)}
  .kpi .v{font-size:18px}
 }
+/*GD:theme*/
+/* Green Deck theme -- single source for every page in web/. Do not edit the copies inside the .html files:
+   edit this file and run `python web/theme/sync_theme.py`; tests/test_web_theme.py fails while they drift.
+   Fonts: the stacks name DM Sans / JetBrains Mono first and fall back to the system UI fonts. Nothing is
+   fetched from Google Fonts -- the gateway is often reached on its own setup hotspot without internet, and
+   a local device should not report every page view to a third party. */
+:root{--bg:#121212;--panel:#181818;--panel2:#282828;--panel3:#333;--line:#282828;--line2:#727272;
+ --txt:#fff;--dim:#a7a7a7;--dim2:#b3b3b3;--accent:#1db954;--accent2:#1ed760;--amber:#f59b23;--red:#e22134;
+ --blue:#5aa9ff;--purple:#b48cff;--rx:#1ed760;--tx:#f59b23;
+ --font:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+html{color-scheme:dark}
+body{background:var(--bg)!important;color:var(--txt);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent);color:#000}
+a{color:var(--txt)}
+header{background:#000!important;border-bottom:0!important;backdrop-filter:none!important}
+header b,h1{font-weight:800;letter-spacing:-.01em}
+header a{color:var(--dim2)!important;font-weight:700;text-decoration:none}
+header a:hover{color:var(--txt)!important}
+h2,h3{font-weight:700;letter-spacing:-.01em}
+/* buttons: pill primary, outlined secondary */
+button{font-family:var(--font);border-radius:9999px!important;transition:transform .12s,background .12s,border-color .12s,color .12s}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--txt);outline-offset:2px}
+button.b,button.p,.gd-primary{background:var(--accent)!important;border:0!important;color:#000!important;font-weight:700}
+button.b:hover:not(:disabled),button.p:hover:not(:disabled),.gd-primary:hover:not(:disabled){background:var(--accent2)!important;transform:scale(1.04)}
+button.g,button.icon,.icon{background:transparent!important;border:1px solid var(--line2)!important;color:var(--txt)!important;font-weight:700}
+button.g:hover:not(:disabled),.icon:hover{border-color:var(--txt)!important}
+button:disabled{opacity:.45;cursor:not-allowed}
+/* language switch + other segmented controls become chips */
+.seg,.langtog{background:transparent!important;border:0!important;gap:6px;overflow:visible!important}
+.seg button,.langtog button{background:var(--panel2)!important;color:var(--txt)!important;border:0!important;padding:6px 14px!important;font-weight:500!important}
+.seg button.act,.langtog button.on{background:#fff!important;color:#000!important}
+/* fields: filled, borderless, white ring on focus */
+input,select,textarea{background:var(--panel2)!important;border:1px solid transparent!important;color:var(--txt)!important;border-radius:4px!important;font-family:var(--font)}
+input::placeholder,textarea::placeholder{color:var(--dim2)}
+input:focus,select:focus,textarea:focus{outline:none!important;border-color:#fff!important}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+code,.mono,pre{font-family:var(--mono)}
+code{color:var(--accent2)}
+/* surfaces: elevation through brightness, no outlines */
+.card,.panel,.kpi,.box,.pill{background:var(--panel)!important;border:0!important;border-radius:8px}
+.card::before{display:none!important}
+.dot.on,.on.dot{background:var(--accent);box-shadow:none}
+.dot.off{background:var(--red)}.dot.idle{background:var(--line2)}
+.bar .fill,.fill{background:var(--accent)!important}
+hr{border-top-color:var(--line)!important}
+.msg,.cap,.dim,.sub,.meta{color:var(--dim)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#3e3e3e;border-radius:9999px}::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+input[type=file]{color:var(--dim)}
+input[type=file]::file-selector-button{background:transparent;color:#fff;border:1px solid var(--line2);border-radius:9999px;padding:5px 14px;margin-right:10px;font:700 13px var(--font);cursor:pointer}
+input[type=file]::file-selector-button:hover{border-color:#fff}
+/*GD:end*/
+/*GD:page*/header{gap:8px 10px!important;padding:12px 20px!important;flex-wrap:wrap}
+header button{padding:6px 12px!important;line-height:1.2}
+#impTog,#expTog{border-radius:8px!important;font-size:11px!important}
+header b{font-size:18px}
+.wrap{max-width:960px;padding:20px}
+.card{padding:20px!important;margin-bottom:16px}
+.card h2{font-size:16px}
+.kpis{gap:12px}.kpi{background:#181818!important;padding:14px 16px}
+.kpi .v{font-family:var(--font);font-weight:800;font-size:24px;letter-spacing:-.02em}
+.kpi .l{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+th{color:var(--dim)!important;letter-spacing:.1em!important}
+th,td{border-bottom-color:var(--line)!important}
+tr:hover td{background:#1f1f1f}
+.dchip{background:var(--panel2)!important;border:0!important;border-radius:9999px!important;color:#fff!important}
+.dchip.on{background:#fff!important;color:#000!important}
+.warn{background:#f59b231a!important;border:0!important;border-radius:8px}
+
 </style></head><body>
 <header><b>📈 OBI · History</b>
 <select id=rsel><option>…</option></select>
@@ -91,7 +161,7 @@ let readers=[],cur=null;
 // instead of each chart picking its own amount to show. The full sample array is already fetched in one
 // /api/history call either way; this only limits what's rendered. Persisted per-browser.
 let rawHours=localStorage.getItem('obiRawHours')||'1';
-const C={imp:'#31d07a',exp:'#5aa9ff',day:'#e3b341',pow:'#f0616d',calc:'#3ddbd9',month:'#b48cff',year:'#e08a4f',batt:'#7ee081'};
+const C={imp:'#1db954',exp:'#5aa9ff',day:'#f59b23',pow:'#ff5a6a',calc:'#3ddbd9',month:'#b48cff',year:'#e08a4f',batt:'#7ee081'};
 let lang=localStorage.getItem('obilang');if(lang!=='en'&&lang!=='de')lang=(navigator.language||'de').slice(0,2)==='de'?'de':'en';
 // number format for every kWh/W/€ value: independent of `lang` -- 0=auto (follow lang, historical
 // behavior), 1=force EU (1.234,56), 2=force US (1,234.56). Set from /api/status's num_fmt in boot() below
@@ -233,11 +303,11 @@ function lineChart(series,unit,zeroLine){
  const X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb);
  let g='';const ny=4;
  for(let i=0;i<=ny;i++){const yv=y0+(y1-y0)*i/ny,yy=Y(yv);
-  g+=`<line x1=${pl} y1=${yy.toFixed(1)} x2=${W-pr} y2=${yy.toFixed(1)} stroke="#232e3c"/>`;
-  g+=`<text x=${pl-8} y=${(yy+4).toFixed(1)} text-anchor=end fill="#7d8da0" font-size=11>${nf(yv,ydec)}</text>`;}
+  g+=`<line x1=${pl} y1=${yy.toFixed(1)} x2=${W-pr} y2=${yy.toFixed(1)} stroke="#282828"/>`;
+  g+=`<text x=${pl-8} y=${(yy+4).toFixed(1)} text-anchor=end fill="#a7a7a7" font-size=11>${nf(yv,ydec)}</text>`;}
  const span=x1-x0,useDay=span>2*86400,nx=4;
  for(let i=0;i<=nx;i++){const xv=x0+span*i/nx,xx=X(xv);
-  g+=`<text x=${xx.toFixed(1)} y=${H-12} text-anchor=middle fill="#7d8da0" font-size=11>${useDay?dm(xv):hm(xv)}</text>`;}
+  g+=`<text x=${xx.toFixed(1)} y=${H-12} text-anchor=middle fill="#a7a7a7" font-size=11>${useDay?dm(xv):hm(xv)}</text>`;}
  // explicit zero line — separate from the regular grid (which rarely lands exactly on 0) so the
  // import/export crossover is instantly visible on charts that legitimately go negative (power).
  // NOTE: self-closing tags below always keep a literal space before "/>". Without it, an HTML5 parser
@@ -247,11 +317,11 @@ function lineChart(series,unit,zeroLine){
  // child of it instead, which shape elements like <line>/<polyline> don't render. Cost a debugging session
  // to track down: everything downstream of the zero-line silently vanished with no console error anywhere.
  if(zeroLine&&y0<0&&y1>0){const yz=Y(0);
-  g+=`<line x1=${pl} y1=${yz.toFixed(1)} x2=${W-pr} y2=${yz.toFixed(1)} stroke="#7d8da0" stroke-width=1.5 />`;}
+  g+=`<line x1=${pl} y1=${yz.toFixed(1)} x2=${W-pr} y2=${yz.toFixed(1)} stroke="#727272" stroke-width=1.5 />`;}
  series.forEach(s=>{if(!s.pts.length)return;
   const d=s.pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
   g+=`<polyline points="${d}" fill=none stroke="${s.color}" stroke-width=2 stroke-linejoin=round stroke-linecap=round${s.dash?` stroke-dasharray="${s.dash}"`:''} />`;});
- g+=`<text x=${pl-8} y=11 text-anchor=end fill="#7d8da0" font-size=10>${unit}</text>`;
+ g+=`<text x=${pl-8} y=11 text-anchor=end fill="#a7a7a7" font-size=10>${unit}</text>`;
  return `<svg class=chart viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
 }
 // ---- inline SVG bar chart: bars=[{label,value}] ----
@@ -264,8 +334,8 @@ function barChart(bars,unit,color){
  const Y=v=>pt+(1-(v-vmin)/(vmax-vmin))*(H-pt-pb),n=bars.length,bw=(W-pl-pr)/n;
  let g='';const ny=4;
  for(let i=0;i<=ny;i++){const yv=vmin+(vmax-vmin)*i/ny,yy=Y(yv);
-  g+=`<line x1=${pl} y1=${yy.toFixed(1)} x2=${W-pr} y2=${yy.toFixed(1)} stroke="#232e3c"/>`;
-  g+=`<text x=${pl-8} y=${(yy+4).toFixed(1)} text-anchor=end fill="#7d8da0" font-size=11>${nf(yv,vmax>=10?1:2)}</text>`;}
+  g+=`<line x1=${pl} y1=${yy.toFixed(1)} x2=${W-pr} y2=${yy.toFixed(1)} stroke="#282828"/>`;
+  g+=`<text x=${pl-8} y=${(yy+4).toFixed(1)} text-anchor=end fill="#a7a7a7" font-size=11>${nf(yv,vmax>=10?1:2)}</text>`;}
  const yz=Y(0),step=Math.ceil(n/12);
  bars.forEach((b,i)=>{const x=pl+i*bw+bw*0.16,w=bw*0.68,yv=Y(b.value),top=Math.min(yv,yz),h=Math.max(Math.abs(yv-yz),0.6);
   g+=`<rect x=${x.toFixed(1)} y=${top.toFixed(1)} width=${w.toFixed(1)} height=${h.toFixed(1)} rx=2 fill="${color}"/>`;
@@ -275,8 +345,8 @@ function barChart(bars,unit,color){
   if(b.vlab&&b.vlab.length){const cx=x+w/2,fs=n>20?8:(n>12?9:10.5),gap=fs+1,m=b.vlab.length;
    b.vlab.forEach((s,k)=>{const ly=top-4-(m-1-k)*gap,euroLine=(m>1&&k===m-1);
     g+=`<text x=${cx.toFixed(1)} y=${ly.toFixed(1)} text-anchor=middle fill="${euroLine?'#9aa7b8':'#eaf0f7'}" font-size=${fs}${euroLine?'':' font-weight=600'}>${s}</text>`;});}
-  if(i%step===0)g+=`<text x=${(x+w/2).toFixed(1)} y=${H-16} text-anchor=middle fill="#7d8da0" font-size=10>${b.label}</text>`;});
- g+=`<text x=${pl-8} y=11 text-anchor=end fill="#7d8da0" font-size=10>${unit}</text>`;
+  if(i%step===0)g+=`<text x=${(x+w/2).toFixed(1)} y=${H-16} text-anchor=middle fill="#a7a7a7" font-size=10>${b.label}</text>`;});
+ g+=`<text x=${pl-8} y=11 text-anchor=end fill="#a7a7a7" font-size=10>${unit}</text>`;
  return `<svg class=chart viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
 }
 
