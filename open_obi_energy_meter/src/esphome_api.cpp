@@ -118,7 +118,7 @@ bool Session::feed(const uint8_t *data, size_t size) {
     const uint8_t *p = reinterpret_cast<const uint8_t *>(in_.data()) + pos;
     // 0x01 would start a Noise handshake: this server has no encryption key, so there is nothing to talk
     // about. Close instead of misreading ciphertext as frames.
-    if (p[0] != 0) { keep = false; break; }
+    if (p[0] != 0) { rejected = "not plaintext"; keep = false; break; }
     // Read the two header varints by hand: Reader treats its input as fields, the header is not.
     uint64_t length = 0, type = 0;
     size_t used = 1;
@@ -133,18 +133,20 @@ bool Session::feed(const uint8_t *data, size_t size) {
         shift += 7;
         if (!(byte & 0x80)) { done = true; break; }
       }
-      if (!done) { if (shift >= 35) keep = false; break; }
+      if (!done) { if (shift >= 35) { rejected = "bad header"; keep = false; } break; }
       (which ? type : length) = value;
       complete = which == 1;
     }
     if (!keep) break;
     if (!complete) break;                                  // header still incomplete
-    if (length > MAX_FRAME) { keep = false; break; }
+    if (length > MAX_FRAME) { rejected = "frame too large"; keep = false; break; }
     if (avail - used < length) break;                      // payload still incomplete
     keep = handle(uint32_t(type), p + used, size_t(length));
+    if (!keep && !rejected) rejected = "message";
     pos += used + size_t(length);
   }
   in_.erase(0, pos);
+  if (in_.empty() && in_.capacity() > 1024) std::string().swap(in_);   // a std::string never gives memory back by itself
   if (!keep) { closed_ = true; backend_.closed(*this); }
   return keep;
 }

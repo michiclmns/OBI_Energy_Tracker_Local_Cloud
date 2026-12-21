@@ -56,6 +56,9 @@ constexpr int RING = 24;                             // advertisements buffered 
 constexpr uint32_t FLUSH_MS = 100;
 constexpr uint32_t CLIENT_SILENCE_MS = 150000;       // HA pings every 60 s; 2.5 missed pings = gone
 constexpr size_t OUT_LIMIT = 4 * 1024;               // a client this far behind gets no more adverts
+constexpr size_t OUT_HARD_LIMIT = 12 * 1024;         // ... and this far behind it is dropped: replies and
+                                                     // notifications are never discarded one by one, so a
+                                                     // stalled socket would otherwise eat the whole heap
 constexpr uint32_t MIN_HEAP_FOR_ADVERTS = 24000;     // below this, advertisements are dropped, not queued
 constexpr uint32_t GATT_TIMEOUT_MS = 10000;
 constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;
@@ -781,7 +784,8 @@ void proxyTask(void *) {
       bool silent = alive && millis() - cl.lastRx > CLIENT_SILENCE_MS;
       if (silent) alive = false;
       if (!alive) {
-        plog("api client gone (%s)", silent ? "silent" : cl.sock.connected() ? "protocol" : "closed");
+        plog("api client gone (%s)", silent ? "silent" : cl.session->rejected ? cl.session->rejected
+                                                     : cl.sock.connected() ? "protocol" : "closed");
         dropClient(cl);
         continue;
       }
@@ -819,8 +823,19 @@ void proxyTask(void *) {
     // client output
     for (Client &cl : g_clientSlots) {
       if (!cl.session || cl.session->out.empty()) continue;
-      size_t n = cl.sock.write(reinterpret_cast<const uint8_t *>(cl.session->out.data()), cl.session->out.size());
-      if (n) cl.session->out.erase(0, n);
+      std::string &o = cl.session->out;
+      if (o.size() > OUT_HARD_LIMIT) {
+        plog("api client dropped: %u B backlog", (unsigned)o.size());
+        std::string().swap(o);
+        dropClient(cl);
+        continue;
+      }
+      static size_t loggedBacklog = 2048;
+      if (o.size() > loggedBacklog) { loggedBacklog = o.size(); plog("new client backlog %u B", (unsigned)o.size()); }
+      size_t n = cl.sock.write(reinterpret_cast<const uint8_t *>(o.data()), o.size());
+      if (n) o.erase(0, n);
+      // std::string keeps its largest size forever: give a burst's memory back as soon as it is sent
+      if (o.empty() && o.capacity() > 2048) std::string().swap(o);
     }
 
     {   // a short, human-readable list of who is connected, for the settings page

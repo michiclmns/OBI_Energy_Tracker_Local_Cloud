@@ -57,7 +57,7 @@ const uint8_t GWID[6] = { 'O', 'B', 'I', 'E', 'S', 'P' };
 SX1262 radio = new Module(PIN_LORA_NSS, PIN_LORA_DIO1, PIN_LORA_RST, PIN_LORA_BUSY);
 
 // ---- per-reader state (struct in reader.h, shared with the web/MQTT module) --
-const int MAX_READERS = 64;   // ~117 B/entry -> ~7.5 KB RAM for 64; the real ceiling is LoRa airtime, not memory
+const int MAX_READERS = OBI_MAX_READERS;   // see reader.h; the real ceiling is LoRa airtime, not memory
 Reader readers[MAX_READERS];
 
 // Default upload interval (seconds) for a NEW reader that the user hasn't configured yet. A fresh reader is
@@ -323,7 +323,19 @@ static Reader *addReader(const uint8_t h[3]) {
   if (isIgnoredHandle(h)) return nullptr;   // never create a slot for a known phantom id
   Reader *r = findReader(h);
   if (r) return r;
-  for (auto &x : readers) if (!x.used) {
+  Reader *slot = nullptr;
+  for (auto &x : readers) if (!x.used) { slot = &x; break; }
+  // Table full (a small OBI_MAX_READERS among many neighbours): a reader bound to this gateway still gets
+  // a slot, taken from the longest-unseen reader that is NOT bound here. Never the other way round.
+  if (!slot && loadAssigned(h)) {
+    uint32_t now = millis(), oldest = 0;
+    for (auto &x : readers)
+      if (x.used && !x.assigned && now - x.lastSeenMs >= oldest) { oldest = now - x.lastSeenMs; slot = &x; }
+    if (slot) Serial.printf("[reader] table full: %02X%02X%02X replaces unbound %02X%02X%02X\n",
+                            h[0], h[1], h[2], slot->handle[0], slot->handle[1], slot->handle[2]);
+  }
+  if (slot) {
+    Reader &x = *slot;
     x = Reader{}; x.used = true; x.lastSeenMs = millis(); memcpy(x.handle, h, 3);   // stamp now so a fresh entry isn't instantly pruned
     if (loadUuid(h, x.uuid)) x.haveUuid = true;     // restore a previously-seen UUID
     x.assigned = loadAssigned(h);                   // restore the accept flag (auto-binds on sight)

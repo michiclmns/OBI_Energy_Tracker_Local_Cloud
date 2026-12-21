@@ -1424,6 +1424,11 @@ static bool tlsHeapOk() { return ESP.getMaxAllocHeap() >= 40 * 1024; }
 
 static bool githubLatest(String &tag, String &url, int *codeOut = nullptr) {
   if (codeOut) *codeOut = 0;
+#ifdef OBI_NO_GITHUB
+  // Own build without GitHub updates: no TLS connection ever (it needs ~50 KB the BT proxy cannot spare)
+  if (codeOut) *codeOut = -2;
+  return false;
+#endif
   if (WiFi.status() != WL_CONNECTED) return false;
   if (!tlsHeapOk()) { if (codeOut) *codeOut = -2; return false; }
   WiFiClientSecure cli; cli.setInsecure();
@@ -1678,6 +1683,9 @@ static void ghOtaTask(void *) {
 // command. Returns nullptr once the task is running, else a short error code. Must run on webTask: it
 // publishes the "in progress" update state on the shared PubSubClient right before ghOtaTask() drops MQTT.
 static const char *ghStartOta() {
+#ifdef OBI_NO_GITHUB
+  return "heap";
+#endif
   if (g_ghState == 1) return "busy";
   // Mutual exclusion with FTP: both are heap/WiFi-heavy at the exact moment this device can least afford it
   // (see today's GitHub-OTA-reliability investigation -- a single TLS connection + Update.begin() already
@@ -1986,7 +1994,7 @@ static void handleDebugPage() { sendGzipHtml(server, DEBUG_HTML_GZ); }
 // asked for — the per-day consumption from the kWh-COUNTER deltas (day[i].import - day[i-1].import),
 // because the Watt reading is not always sent by the meter and can't be trusted; Watt is only tabled.
 // All file I/O runs on the web task (core 0), never on the LoRa loop.
-#define HIST_SLOTS 64                   // must stay >= MAX_READERS (defined in main.cpp; it's an extern const,
+#define HIST_SLOTS (OBI_MAX_READERS > 16 ? OBI_MAX_READERS : 16)                  // must stay >= MAX_READERS (defined in main.cpp; it's an extern const,
                                         // so it can't size a static array here)
 // No global price setting: every reader has its own (Reader.priceCentOverride/exportCentOverride in
 // reader.h), editable from the History page's header once that reader is selected. These two literals are
