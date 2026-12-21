@@ -677,6 +677,7 @@ async function disc(){$('mqmsg').textContent='…';try{const r=await(await fetch
 async function ghCheck(){const box=$('ghbox');box.className='msg';box.textContent=t('GitHub wird geprüft…','checking GitHub…');
  try{const r=await(await fetch('/api/github/latest')).json();
   if(r.version&&r.asset)$('ghdl').textContent=t('Neueste neu laden','Redownload latest')+': '+r.version;
+  if(r.error==='heap'){box.textContent=t('Update-Prüfung nicht möglich: Solange Bluetooth läuft (Proxy/BTHome), reicht der Arbeitsspeicher nicht für die verschlüsselte Verbindung zu GitHub. Firmware manuell flashen.','Update check unavailable: while Bluetooth runs (proxy/BTHome) there is not enough memory for the encrypted connection to GitHub. Flash the firmware manually.');return;}
   if(!r.ok){box.textContent=t('Keine Release-Info von GitHub (evtl. noch kein Release veröffentlicht).','No release info from GitHub (maybe no release published yet).');return;}
   if(r.newer&&r.asset){box.className='upd';box.innerHTML=`<b>⬆ ${t('Update verfügbar','Update available')}: ${r.version}</b><br><span class=msg>${t('Aktuell','current')}: ${r.current}</span><button onclick=ghUpdate()>${t('Jetzt aktualisieren','Update now')}</button>`;}
   else if(r.newer&&!r.asset){box.textContent=`${t('Release','Release')} ${r.version} ${t('gefunden, aber kein Build für dieses Board im Release.','found, but no build for this board in the release.')}`;}

@@ -146,7 +146,13 @@ esp_timer_handle_t g_guard = nullptr;
 void guardTick(void *) {
   static uint32_t wifiDownSince = 0, lowHeapSince = 0, lastAlive = 0, loggedMin = 16384, loggedFails = 0;
   uint32_t t = millis();
-  if (g_paused) { wifiDownSince = lowHeapSince = 0; return; }   // a firmware update owns the device now
+  // A firmware update owns the device -- but only for so long: an upload that dies half-way (client gone,
+  // network starved) never calls pause(false), and a guard that stays quiet forever is no guard.
+  static uint32_t pausedSince = 0;
+  if (g_paused) {
+    if (!pausedSince) pausedSince = t ? t : 1;
+    if (t - pausedSince < 3UL * 60 * 1000) { wifiDownSince = lowHeapSince = 0; return; }
+  } else pausedSince = 0;
   if (WiFi.status() == WL_CONNECTED) wifiDownSince = 0;
   else if (!wifiDownSince) wifiDownSince = t ? t : 1;
   uint32_t heap = ESP.getFreeHeap();
@@ -160,7 +166,8 @@ void guardTick(void *) {
   }
   if (t - lastAlive >= 60UL * 60 * 1000) { lastAlive = t; plog("alive: min heap since boot %u", (unsigned)minHeap); }
   const char *why = nullptr;
-  if (wifiDownSince && t - wifiDownSince > WIFI_DOWN_RESTART_MS) why = "wifi down 5 min";
+  if (pausedSince && t - pausedSince > 4UL * 60 * 1000) why = "firmware update stuck 4 min";
+  else if (wifiDownSince && t - wifiDownSince > WIFI_DOWN_RESTART_MS) why = "wifi down 5 min";
   else if (lowHeapSince && t - lowHeapSince > LOW_HEAP_RESTART_MS) why = "heap < 10 KB for 30 s";
   else if (g_proxyBeat && t - g_proxyBeat > PROXY_STALL_MS) why = "proxy task stalled 2 min";
   else if (g_webBeat && t - g_webBeat > WEB_STALL_MS) why = "web task stalled 5 min";

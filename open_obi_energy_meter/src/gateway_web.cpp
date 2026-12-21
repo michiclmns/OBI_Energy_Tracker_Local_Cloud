@@ -1415,9 +1415,17 @@ static bool verNewer(const char *a, const char *b) {
 // and a real, existing asset for this board would come back as "not found" (observed live against a real
 // release). A small rolling "carry" buffer avoids ever needing a big contiguous block, however large the
 // release grows.
+// Every TLS session here (GitHub API/download, MQTTS) needs one ~16.7 KB contiguous mbedTLS record buffer
+// plus ~20 KB more during the handshake. With Bluetooth running (BTHome or the proxy) the C3 has ~30 KB
+// free and no block above ~10 KB: the attempt fails anyway, but only after its partial allocations have
+// taken what the WiFi driver needs next -- observed on a live gateway as "alloc 16717 B failed in web",
+// then "alloc 2312 B failed in wifi", then the whole network dark until a power cycle. So: don't try.
+static bool tlsHeapOk() { return ESP.getMaxAllocHeap() >= 40 * 1024; }
+
 static bool githubLatest(String &tag, String &url, int *codeOut = nullptr) {
   if (codeOut) *codeOut = 0;
   if (WiFi.status() != WL_CONNECTED) return false;
+  if (!tlsHeapOk()) { if (codeOut) *codeOut = -2; return false; }
   WiFiClientSecure cli; cli.setInsecure();
   HTTPClient http; http.setUserAgent("OBI-Gateway");
   http.setConnectTimeout(9000); http.setTimeout(12000);
@@ -1479,6 +1487,7 @@ static void ghNoteLatest(const String &tag, const String &url) {
   g_updPubDirty = true;
 }
 static void handleGithubLatest() {
+  if (!tlsHeapOk()) { server.send(200, "application/json", "{\"ok\":false,\"error\":\"heap\"}"); return; }
   String tag, url; int code = 0;
   bool got = githubLatest(tag, url, &code);
   // The release JSON body is read as a streamed TLS response (see githubLatest()) and, on this single-core
@@ -1675,6 +1684,7 @@ static const char *ghStartOta() {
   // needs ~65-70 KB of this board's ~320 KB RAM). An FTP backup happening to run at the same time would
   // compete for that same thin margin, so simply refuse to start until it's done rather than risk both.
   if (g_ftpBusy) return "ftpbusy";
+  if (!tlsHeapOk()) return "heap";   // see tlsHeapOk(): with Bluetooth running there is no room for TLS
   publishUpdateState(true);
   g_ghState = 1; g_ghDone = 0; g_ghTotal = 0;
   if (xTaskCreate(ghOtaTask, "ghota", 10240, nullptr, 4, nullptr) != pdPASS) {
@@ -4037,6 +4047,11 @@ static void mqttService() {
   if (g_mqttHost[0] && !mqtt.connected() && (g_mqttReconnect || now - lastTry > 8000)) {
     g_mqttReconnect = false;
     lastTry = now;
+    if (g_mqttTls && !tlsHeapOk()) {   // MQTTS cannot handshake in this heap; trying would starve WiFi
+      static uint32_t lastWarn = 0;
+      if (!lastWarn || now - lastWarn > 600000) { lastWarn = now ? now : 1; Serial.println("[mqtt] TLS skipped: not enough contiguous heap (Bluetooth active?)"); }
+      return;
+    }
     String cid = "obi-gw-" + String(gwId());                    // unique client id per gateway
     String avt = avtTopic();                                    // per-gateway availability (LWT) topic
     if (mqtt.connect(cid.c_str(), g_mqttUser[0] ? g_mqttUser : nullptr, g_mqttPass[0] ? g_mqttPass : nullptr,
