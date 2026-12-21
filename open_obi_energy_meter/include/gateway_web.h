@@ -8,3 +8,7 @@ void web_open_setup_ap();  // reopen the setup-AP window (case-button tap)
 void web_factory_reset();  // wipe saved WiFi (WiFiManager) + MQTT settings; caller reboots afterwards
 bool web_wifi_connected(); // true when joined to a WiFi network (drives the status LED)
 bool web_night_mode();     // true when normal-operation LED activity is disabled
+
+#include <Arduino.h>
+String web_gateway_id();   // last 3 MAC bytes, lowercase hex ("3af4c2")
+String web_gateway_name(); // the display name: the user's custom name, else "OBI Gateway <id>"
