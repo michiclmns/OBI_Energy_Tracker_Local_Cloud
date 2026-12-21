@@ -4,6 +4,7 @@
 #include "gateway_web.h"
 #include "setup_ap.h"
 #include "bthome_ble.h"
+#include "ble_proxy.h"
 #include "web_gzip.h"
 #include "web_assets.h"
 #include "reader.h"
@@ -3462,6 +3463,10 @@ static void startServices() {
   // default, and answers 404 while disabled. The config endpoint stays behind the guard like the rest.
   server.on("/v1/json", HTTP_GET, eco_handle_v1json);
   server.on("/api/ecotracker", HTTP_POST, guard(eco_handle_cfg));
+#ifdef OBI_BLE_PROXY
+  server.on("/api/bleproxy", HTTP_GET, guard(ble_proxy_status));
+  server.on("/api/bleproxy", HTTP_POST, guard(ble_proxy_configure));
+#endif
 #ifdef OBI_BTHOME
   server.on("/api/bthome", HTTP_GET, guard(bthome_status));
   server.on("/api/bthome", HTTP_POST, guard(bthome_configure));
@@ -4398,6 +4403,7 @@ static void webTask(void *) {
   g_fsOk = bootHistoryFS();          // OTA-tail store where supported, else a spare data partition (userdata/…)
   if (!g_fsOk) Serial.println("[web] history: no usable data partition — logging disabled");
   eco_init(&server);                 // load the EcoTracker-emulation config before its routes register
+  ble_proxy_init(&server);           // before bthome_init(): it decides whether Bluetooth keeps its RAM
   bthome_init(&server);
   startServices();                   // dashboard is ALWAYS up (connected STA or the setup AP)
 #ifdef OBI_HAS_EPD
@@ -4443,7 +4449,8 @@ static void webTask(void *) {
                                                               // (which then didn't reconnect on its own)
       historyService();                                       // sample each reader's energy to LittleFS (throttled)
       { static uint32_t lastEcoMs = 0; uint32_t nowMs = millis();   // keep the EcoTracker mDNS record in step
-        if (nowMs - lastEcoMs > 1000) { lastEcoMs = nowMs; eco_service(conn); } }   // with WiFi/IP changes
+        if (nowMs - lastEcoMs > 1000) { lastEcoMs = nowMs; eco_service(conn);         // with WiFi/IP changes
+                                        ble_proxy_web_service(conn); } }   // after eco: may ride on its mDNS
     }
     { static uint32_t lastClampMs = 0; uint32_t nowMs = millis();   // catches a bad sync happening mid-runtime too,
       if (nowMs - lastClampMs > 15000) { lastClampMs = nowMs; clampTimeSanity();   // not just at boot
@@ -4502,6 +4509,8 @@ void web_setup() { xTaskCreatePinnedToCore(webTask, "web", 12288, nullptr, 1, nu
 void web_loop() {}
 bool web_wifi_connected() { return WiFi.status() == WL_CONNECTED; }
 bool web_night_mode() { return g_nightMode; }
+String web_gateway_id() { return String(gwId()); }
+String web_gateway_name() { return g_gwName[0] ? String(g_gwName) : "OBI Gateway " + String(gwId()); }
 
 // Wipe the network config so the device comes back up in the setup captive portal. Used by the
 // case-button factory reset (main.cpp) — the only user input available on a closed, non-reflashable
@@ -4510,6 +4519,7 @@ void web_open_setup_ap() { g_apReq = true; }
 
 void web_factory_reset() {
   bthome_reset();
+  ble_proxy_reset();
   wm.resetSettings();                 // erase saved WiFi credentials (WiFiManager NVS)
   prefs.begin("obigw", false);        // erase MQTT host/port/user/pass/topic + web login + tz + price
   prefs.clear();

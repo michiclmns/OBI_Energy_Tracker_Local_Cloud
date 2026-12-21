@@ -68,8 +68,17 @@ details.info>.in{margin-top:8px;color:var(--dim);font-size:13px;line-height:1.55
 pre{background:#121212;border-radius:4px;padding:10px 12px}
 .danger{box-shadow:inset 0 0 0 1px #e2213455}
 .danger button.g{border-color:var(--red)!important;color:#ff6b78!important}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
+.mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;height:auto;padding:12px 14px;text-align:left;text-transform:none;letter-spacing:0;
+ background:var(--panel2)!important;color:#fff!important;border:2px solid transparent!important;border-radius:8px!important;font-weight:400}
+.mode:hover:not(:disabled){transform:none!important;background:#333!important}
+.mode b{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.mode small{font-size:12px;color:var(--dim);line-height:1.4}
+.mode.sel{border-color:var(--accent)!important;background:#1db95414!important}
+.exp{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#000;background:var(--amber);border-radius:9999px;padding:2px 7px}
 .empty{display:none;color:var(--dim);padding:40px 0;text-align:center}
 @media (max-width:820px){
+ .modes{grid-template-columns:1fr}
  header{padding:10px 14px;gap:10px}header small{display:none}
  .shell{grid-template-columns:1fr;gap:12px;padding:12px 12px 48px}
  nav.side{position:sticky;top:56px;z-index:3;background:var(--bg);flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:8px 0 10px;margin:0 -12px;padding-left:12px;padding-right:12px;scrollbar-width:none}
@@ -224,6 +233,21 @@ input[type=file]::file-selector-button:hover{border-color:#fff}
    <span class=msg id=mqmsg></span></div>
  </div>
 
+ <div class=card id=cproxy data-na=1 style=display:none>
+  <div class=chd><span class=ic>ᛒ</span><h3 data-en="Bluetooth proxy">Bluetooth-Proxy</h3></div>
+  <div class=stat id=pxstat>…</div>
+  <div class=modes id=pxmodes>
+   <button type=button class=mode data-m=0><b data-en=Off>Aus</b><small data-en="No scanning, port 6053 closed.">Kein Scannen, Port 6053 geschlossen.</small></button>
+   <button type=button class=mode data-m=1><b data-en=Passive>Passiv</b><small data-en="Forwards what BLE sensors broadcast: thermometers, BTHome, presence.">Leitet weiter, was BLE-Sensoren senden: Thermometer, BTHome, Anwesenheit.</small></button>
+   <button type=button class=mode data-m=2><b><span data-en=Active>Aktiv</span><span class=exp data-en=experimental>experimentell</span></b><small data-en="Also connects to devices for Home Assistant, e.g. SwitchBot or locks.">Verbindet sich zusätzlich für Home Assistant mit Geräten, z. B. SwitchBot oder Schlössern.</small></button>
+  </div>
+  <p class="cap warnt" id=pxwarn hidden></p>
+  <details class=info><summary data-en="How do I add it to Home Assistant?">Wie binde ich ihn in Home Assistant ein?</summary><div class=in id=pxhow></div></details>
+  <div class=row><button onclick=savePx()><span id=bpx>Speichern</span></button>
+   <button class=g id=pxreboot onclick=pxReboot() hidden><span data-en="Reboot now">Jetzt neu starten</span></button>
+   <span class=msg id=pxmsg></span></div>
+ </div>
+
  <div class=card>
   <div class=chd><span class=ic>🏷</span><h3 id=hgwname>Gateway-Name</h3></div>
   <div class=stat id=gwnstat>…</div>
@@ -260,7 +284,7 @@ input[type=file]::file-selector-button:hover{border-color:#fff}
   <div class=note id=ecopairhint style="margin-top:8px"></div>
  </div>
 
- <div class=card id=cble style=display:none>
+ <div class=card id=cble data-na=1 style=display:none>
   <div class=chd><span class=ic>ᛒ</span><h3 id=hble>BTHome (verschlüsselte BLE-Leistungsausgabe)</h3></div>
   <div class=stat id=blestat>…</div>
   <details class=info><summary data-en="What does this do?">Was macht das?</summary><div class=in id=blenote></div></details>
@@ -870,6 +894,42 @@ async function factoryReset(){
  $('frbtn').disabled=true;$('frmsg').textContent=t('setze zurück…','resetting…');
  try{await fetch('/api/factory_reset',{method:'POST'});}catch(e){}
  $('frmsg').textContent=t('zurückgesetzt — Neustart ins Setup-Portal…','reset — rebooting into setup portal…');}
+// Bluetooth proxy card. /api/bleproxy exists only in builds with OBI_BLE_PROXY; until it answers, the
+// card stays hidden, like the BTHome one.
+let pxSel=null,pxSaved=null,pxLast=null;
+const PXERR={reboot:t('Gespeichert — Bluetooth startet nach einem Neustart.','Saved — Bluetooth starts after a reboot.'),
+ memory:t('Zu wenig freier Speicher für den Proxy.','Not enough free memory for the proxy.'),
+ ble_init:t('Bluetooth konnte nicht gestartet werden.','Bluetooth could not be started.')};
+function pxPick(m){pxSel=m;document.querySelectorAll('#pxmodes .mode').forEach(b=>b.classList.toggle('sel',+b.dataset.m===m));
+ const w=$('pxwarn');w.hidden=m!==2;
+ w.textContent=t('Aktiv ist experimentell: Verbindungen brauchen Arbeitsspeicher (der C3 hat wenig) und teilen sich die 2,4-GHz-Antenne mit dem WLAN. LoRa und die Reader sind davon nicht betroffen. Bei Problemen zurück auf Passiv.',
+  'Active is experimental: connections need memory (the C3 has little) and share the 2.4 GHz antenna with WiFi. LoRa and the readers are not affected. If anything misbehaves, go back to Passive.');
+ $('pxmsg').textContent=(pxSaved!==null&&m!==pxSaved)?t('nicht gespeichert','not saved'):'';}
+document.querySelectorAll('#pxmodes .mode').forEach(b=>b.onclick=()=>pxPick(+b.dataset.m));
+async function loadPx(){try{
+  const r=await fetch('/api/bleproxy');if(!r.ok)return;
+  const p=await r.json();pxLast=p;
+  const c=$('cproxy');c.style.display='';delete c.dataset.na;
+  if(pxSel===null){pxSaved=p.mode;pxPick(p.mode);}
+  const ip=(window.__st&&window.__st.ip)||location.hostname;
+  const rate=p.rate+' '+t('Pakete/s','packets/s');
+  const conns=p.mode===2?' · '+t('Verbindungen','connections')+' '+p.connections+'/'+p.limit:'';
+  $('pxstat').innerHTML=!p.mode?`<span class="dot idle"></span>${t('aus','off')}`
+   :p.error?`<span class="dot off"></span>${esc(PXERR[p.error]||p.error)}`
+   :!p.running?`<span class="dot idle"></span>${t('wartet auf WLAN','waiting for WiFi')}`
+   :p.clients?`<span class="dot on"></span>${t('verbunden mit','connected to')} ${esc(p.client_names||'Home Assistant')} · ${p.scanning?rate:t('scannt nicht','not scanning')}${conns}`
+   :`<span class="dot on"></span>${t('bereit — wartet auf Home Assistant','ready — waiting for Home Assistant')} · <code>${esc(ip)}:${p.port}</code>`;
+  $('pxreboot').hidden=!p.reboot_required;
+  $('pxhow').innerHTML=t(
+   `Meist findet Home Assistant den Proxy von selbst: <b>Einstellungen → Geräte &amp; Dienste</b> zeigt „Entdeckt: <code>${esc(p.name)}</code>“ → <b>Hinzufügen</b>. Falls nicht: <b>Integration hinzufügen → ESPHome</b>, Host <code>${esc(ip)}</code>, Port <code>${p.port}</code>. Einen Verschlüsselungsschlüssel gibt es nicht (Feld leer lassen) — der Proxy gibt nur weiter, was ohnehin durch die Luft geht, und kann am Gateway nichts verändern. Danach nutzt die Bluetooth-Integration ihn automatisch; die Geräte erscheinen in ihren eigenen Integrationen.`,
+   `Home Assistant usually finds the proxy on its own: <b>Settings → Devices &amp; services</b> shows “Discovered: <code>${esc(p.name)}</code>” → <b>Add</b>. If not: <b>Add integration → ESPHome</b>, host <code>${esc(ip)}</code>, port <code>${p.port}</code>. There is no encryption key (leave it empty) — the proxy only relays what is on the air anyway and cannot change anything on the gateway. The Bluetooth integration then uses it automatically; devices show up in their own integrations.`);
+ }catch(e){}}
+async function savePx(){if(pxSel===null)return;const m=$('pxmsg');m.textContent='…';
+ try{const r=await fetch('/api/bleproxy',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'mode='+pxSel});
+  if(!r.ok)throw Error();pxSaved=pxSel;m.textContent=t('gespeichert ✓','saved ✓');setTimeout(()=>{if(m.textContent.endsWith('✓'))m.textContent='';},3000);await loadPx();}
+ catch(e){m.textContent=t('Speichern fehlgeschlagen','save failed');}}
+function pxReboot(){if(!confirm(t('Gateway jetzt neu starten, damit Bluetooth startet?','Reboot the gateway now so Bluetooth starts?')))return;
+ $('pxmsg').textContent=t('Neustart…','rebooting…');fetch('/api/reboot',{method:'POST'}).catch(()=>{});setTimeout(()=>location.reload(),9000);}
 // ---- layout: categories, search, dependent fields (no settings logic below this line) ----
 // Static texts of the new layout carry their English in data-en; the German default is in the markup.
 if(!de){document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en);
@@ -886,10 +946,10 @@ document.querySelectorAll('.catb').forEach(b=>b.onclick=()=>{$('q').value='';sea
 // Search runs over everything a card says -- titles, labels, options and the help texts folded into
 // <details> -- so "TLS", "NTP" or "Bindkey" find their card even when the field sits under "Advanced".
 function search(){const q=$('q').value.trim().toLowerCase();const m=$('main');
- if(!q){m.classList.remove('searching');document.querySelectorAll('.card').forEach(c=>{c.classList.remove('hit');c.style.display=(c.id==='cble'&&!bleSeen)?'none':'';});
+ if(!q){m.classList.remove('searching');document.querySelectorAll('.card').forEach(c=>{c.classList.remove('hit');c.style.display=c.dataset.na?'none':'';});
   $('noresult').style.display='none';showCat((location.hash||'#').slice(1),false);return;}
  m.classList.add('searching');let any=false;
- CATS.forEach(s=>{let n=0;s.querySelectorAll('.card').forEach(c=>{if(c.id==='cble'&&!bleSeen){c.style.display='none';return;}
+ CATS.forEach(s=>{let n=0;s.querySelectorAll('.card').forEach(c=>{if(c.dataset.na){c.style.display='none';return;}
    const txt=(c.textContent+' '+[...c.querySelectorAll('input,textarea')].map(i=>i.placeholder).join(' ')).toLowerCase();
    const hit=txt.includes(q);c.style.display=hit?'':'none';c.classList.toggle('hit',hit);
    if(hit){n++;c.querySelectorAll('details.adv').forEach(d=>{if(d.textContent.toLowerCase().includes(q))d.open=true;});}});
@@ -898,7 +958,6 @@ function search(){const q=$('q').value.trim().toLowerCase();const m=$('main');
  $('noresult').style.display=any?'none':'block';}
 $('q').addEventListener('input',search);
 $('q').addEventListener('keydown',e=>{if(e.key==='Escape'){$('q').value='';search();}});
-let bleSeen=false;
 // Fields that only matter while a switch is on stay folded away until it is switched on.
 function deps(){document.querySelectorAll('.dep[data-dep]').forEach(d=>{const c=$(d.dataset.dep);d.hidden=!!c&&!c.checked;});}
 document.querySelectorAll('input[type=checkbox]').forEach(c=>c.addEventListener('change',deps));
@@ -912,8 +971,8 @@ function badges(){const s=window.__st;if(!s)return;
  badge('fw',$('ghbox').className==='upd'?'warn':'');}
 {const L=load,B=loadBle;
  load=async function(){await L();deps();badges();if(!$('q').value)return;search();};
- loadBle=async function(){await B();bleSeen=$('cble').style.display!=='none';deps();if($('q').value)search();};}
+ loadBle=async function(){await B();if($('cble').style.display!=='none')delete $('cble').dataset.na;deps();if($('q').value)search();};}
 addEventListener('hashchange',()=>{if(!$('q').value)showCat(location.hash.slice(1),false);});
 showCat((location.hash||'#net').slice(1),false);deps();
-load().then(loadReaders);loadBle();ghCheck();setInterval(()=>{if(!ghBusy){load();loadBle();}},5000);   // keep WiFi/MQTT status + the device clock fresh -- but not while a GitHub OTA is running, see ghUpdate()
+load().then(()=>{loadReaders();loadPx();});loadBle();ghCheck();setInterval(()=>{if(!ghBusy)loadPx();},5000);setInterval(()=>{if(!ghBusy){load();loadBle();}},5000);   // keep WiFi/MQTT status + the device clock fresh -- but not while a GitHub OTA is running, see ghUpdate()
 </script></body></html>

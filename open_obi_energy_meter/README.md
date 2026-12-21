@@ -118,6 +118,29 @@ bind + ECDH). Everything was reverse-engineered from firmware `1.2.1`; details i
 | 11 | **Auto-update from GitHub** | pulls the newest release on a schedule (hours or days) — **off by default**, points at this repo or your own fork |
 | 12 | **Large on-device history** | daily summaries always in the small 128 KB partition; on the stock C3 gateway, raw samples use up to **~1.6 MB** of otherwise-unused OTA-partition space, and still survive a firmware update via a small guaranteed reserve |
 | 13 | **EcoFlow STREAM grid meter** | emulates an **everHome EcoTracker IR** (mDNS `_everhome._tcp` + `GET /v1/json`), so an EcoFlow STREAM Ultra / Ultra X / AC Pro adopts a reader **directly and fully locally** as its grid meter — no cloud, no extra device; off by default ([details](#ecoflow-stream)) |
+| 14 | **Home Assistant Bluetooth proxy** | speaks the ESPHome native API on port 6053, so Home Assistant adopts the gateway as a Bluetooth proxy — **passive** (forwards BLE advertisements) or **active, experimental** (also GATT connections, e.g. SwitchBot); off by default ([details](#ble-proxy)) |
+
+
+## Home Assistant Bluetooth proxy <a id="ble-proxy"></a>
+
+Settings → Home Assistant → **Bluetooth proxy**. Off by default; three modes:
+
+| Mode | What Home Assistant gets |
+|---|---|
+| Off | nothing — no scanning, port 6053 closed, Bluetooth RAM stays with the rest of the firmware |
+| Passive | every BLE advertisement in range (raw, batched) — enough for BTHome/Xiaomi/Govee/Inkbird sensors, presence, iBeacons |
+| Active *(experimental)* | additionally active scanning and up to `CONFIG_BT_NIMBLE_MAX_CONNECTIONS` GATT connections (2 on the stock C3) for integrations that connect, e.g. SwitchBot |
+
+The gateway implements the part of the **ESPHome native API** a proxy needs (plaintext, no encryption key) and
+announces itself via mDNS as `_esphomelib._tcp`, so Home Assistant usually shows it under *Discovered*;
+otherwise add the **ESPHome** integration with the gateway's IP and port `6053`, encryption key empty. It
+exposes no entities and cannot change anything on the gateway — readings still come over MQTT.
+
+Notes: scanning only runs while a client is subscribed, with a 30 ms window every 320 ms so WiFi keeps the
+shared 2.4 GHz antenna most of the time; LoRa runs at a far higher task priority and is unaffected. Switching
+the proxy on after the gateway booted with all Bluetooth features off needs one reboot (Bluetooth's RAM is
+handed to the heap at boot when nothing uses it). The protocol code (`src/esphome_api.cpp`) is tested in CI
+against Home Assistant's own client library, `aioesphomeapi` (`tests/test_esphome_api.py`).
 
 ## Hardware & wiring
 

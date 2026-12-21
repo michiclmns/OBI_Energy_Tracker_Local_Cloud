@@ -19,3 +19,8 @@ void   eco_handle_cfg();           // POST /api/ecotracker — enable/select rea
 void   eco_service(bool wifiUp);   // (re)publish the mDNS record when WiFi/IP changes; call from the web loop
 String eco_status_json();          // the "ecotracker":{…} object for /api/status
 bool   eco_enabled();
+// The mDNS responder is shared with the Bluetooth proxy (ble_proxy.cpp), which adds its own
+// _esphomelib._tcp record. The generation changes every time this module restarts or stops mDNS, so the
+// proxy knows when its record was lost with it.
+bool     eco_mdns_up();
+uint32_t eco_mdns_generation();

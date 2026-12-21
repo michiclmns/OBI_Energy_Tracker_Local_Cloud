@@ -3,6 +3,7 @@
 #include "bthome_core.h"
 #include "bthome_ble.h"
 #include "reader.h"
+#include "ble_proxy.h"
 
 #include <NimBLEDevice.h>
 #include <Preferences.h>
@@ -49,6 +50,7 @@ const char *error = "";
 // trade wanted here: the heap belongs either to Bluetooth or to everything else, never half to each.
 void releaseBleMemory() {
   if (bleReleased) return;
+  if (ble_proxy_needs_ble()) return;   // the Bluetooth proxy is configured: the RAM is spoken for
   bleReleased = esp_bt_mem_release(ESP_BT_MODE_BTDM) == ESP_OK;
   if (bleReleased) Serial.printf("[bthome] off -- released Bluetooth RAM to the heap\n");
 }
@@ -96,8 +98,9 @@ void stopAdvertising() {
 void shutdownBle() {
   if (advertising) {
     stopAdvertising();
-    NimBLEDevice::deinit(true);    // clearAll deletes the advertising object -- drop our pointer too
-    advertising = nullptr;
+    // The Bluetooth proxy shares the stack: leave it running for the proxy, just stop our advertising.
+    if (!ble_proxy_needs_ble()) NimBLEDevice::deinit(true);   // clearAll deletes the advertising object
+    advertising = nullptr;                                     // -- drop our pointer either way
   }
   releaseBleMemory();
 }
@@ -354,5 +357,7 @@ void bthome_reset() {
   shutdownBle();
   // Preserve counters across factory resets.
 }
+
+bool bthome_ble_released() { return bleReleased; }
 
 #endif

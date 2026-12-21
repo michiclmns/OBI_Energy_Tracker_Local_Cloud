@@ -54,6 +54,7 @@ static bool     g_haveLast = false;
 // static-IP setting being turned on), otherwise EcoFlow keeps polling an address we no longer hold.
 static bool      g_mdnsUp = false;
 static IPAddress g_mdnsIp;
+static uint32_t  g_mdnsGen = 0;   // bumped on every start/stop, see eco_mdns_generation()
 static uint32_t  g_lastPollMs = 0;   // last GET /v1/json — the UI's proof that the STREAM is actually talking
 static uint32_t  g_pollCount = 0;
 
@@ -261,11 +262,13 @@ void eco_handle_v1json() {
 static void ecoMdnsStop() {
   if (!g_mdnsUp) return;
   MDNS.end();
-  g_mdnsUp = false;
+  g_mdnsUp = false; ++g_mdnsGen;
   Serial.println("[eco] mDNS record withdrawn");
 }
 static void ecoMdnsStart(IPAddress ip) {
   ecoMdnsStop();
+  MDNS.end();   // the Bluetooth proxy may be running its own responder; begin() fails while one is up
+  ++g_mdnsGen;
   if (!MDNS.begin(ecoHostname())) { Serial.println("[eco] mDNS start FAILED"); return; }
   MDNS.setInstanceName(ecoHostname());
   MDNS.addService("everhome", "tcp", 80);
@@ -356,3 +359,6 @@ String eco_status_json() {
   j += "}";
   return j;
 }
+
+bool eco_mdns_up() { return g_mdnsUp; }
+uint32_t eco_mdns_generation() { return g_mdnsGen; }
