@@ -49,7 +49,8 @@ constexpr int MAX_CLIENTS = 2;                       // Home Assistant + one CLI
 constexpr int RING = 48;                             // advertisements buffered between flushes
 constexpr uint32_t FLUSH_MS = 100;
 constexpr uint32_t CLIENT_SILENCE_MS = 150000;       // HA pings every 60 s; 2.5 missed pings = gone
-constexpr size_t OUT_LIMIT = 12 * 1024;              // a client this far behind gets no more adverts
+constexpr size_t OUT_LIMIT = 6 * 1024;               // a client this far behind gets no more adverts
+constexpr uint32_t MIN_HEAP_FOR_ADVERTS = 20000;     // below this, advertisements are dropped, not queued
 constexpr uint32_t GATT_TIMEOUT_MS = 10000;
 constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;
 constexpr uint32_t MIN_HEAP_FOR_CONNECT = 28000;     // one GATT connection + discovery, measured with margin
@@ -74,6 +75,7 @@ constexpr ScanTiming SCAN_TIMING[3] = {
   {1100, 1100},    // 2  100 %: what ESPHome's ready-made Bluetooth proxy firmware uses
 };
 volatile uint8_t g_duty = 1;
+volatile bool g_paused = false, g_pauseDone = false;   // firmware update in progress, see ble_proxy_pause()
 uint8_t g_appliedDuty = 0xFF;                        // task only
 uint8_t g_appliedMode = 0;                           // what the task last set up (task only)
 bool g_bleReady = false;
@@ -583,6 +585,19 @@ void proxyTask(void *) {
   uint32_t lastFlush = 0;
   for (;;) {
     uint32_t now = millis();
+    if (g_paused) {
+      // Firmware update: the flash write needs the heap more than Home Assistant needs advertisements.
+      for (Client &cl : g_clientSlots) if (cl.session || cl.sock) dropClient(cl);   // also ends GATT links
+      if (g_listening) { g_listener.end(); g_listening = false; }
+      if (g_bleReady) scanner(false);
+      portENTER_CRITICAL(&g_ringMux); g_head = g_tail = 0; portEXIT_CRITICAL(&g_ringMux);
+      Event ev;
+      while (g_events && xQueueReceive(g_events, &ev, 0) == pdTRUE) handleEvent(ev);
+      g_pauseDone = true;
+      vTaskDelay(pdMS_TO_TICKS(50));
+      continue;
+    }
+    g_pauseDone = false;
     uint8_t mode = g_bleReady ? g_mode : 0;
     if (mode != g_appliedMode) {
       // A new mode changes what DeviceInfo promises; Home Assistant only reads that on connect, so every
@@ -654,7 +669,8 @@ void proxyTask(void *) {
         portEXIT_CRITICAL(&g_ringMux);
         if (!n) break;
         for (Client &cl : g_clientSlots)
-          if (cl.session && cl.session->advertisementsWanted() && cl.session->out.size() < OUT_LIMIT)
+          if (cl.session && cl.session->advertisementsWanted() && cl.session->out.size() < OUT_LIMIT &&
+              ESP.getFreeHeap() > MIN_HEAP_FOR_ADVERTS)
             cl.session->sendAdvertisements(batch, n);
         if (n < ADVERTISEMENT_BATCH) break;
       }
@@ -731,6 +747,13 @@ void ble_proxy_init(WebServer *server) {
 }
 
 bool ble_proxy_needs_ble() { return g_mode != 0; }
+
+void ble_proxy_pause(bool paused) {
+  g_paused = paused;
+  if (!paused || !g_task) return;
+  for (int i = 0; i < 100 && !g_pauseDone; ++i) delay(10);   // the task frees its buffers within one loop
+  Serial.printf("[proxy] %s for firmware update (heap %u)\n", g_pauseDone ? "paused" : "pause pending", (unsigned)ESP.getFreeHeap());
+}
 
 void ble_proxy_web_service(bool wifiUp) {
   IPAddress ip = WiFi.localIP();
