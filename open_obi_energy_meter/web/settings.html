@@ -74,6 +74,7 @@ pre{background:#121212;border-radius:4px;padding:10px 12px}
 .mode:hover:not(:disabled){transform:none!important;background:#333!important}
 .mode b{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
 .mode small{font-size:12px;color:var(--dim);line-height:1.4}
+.mode:disabled{opacity:.45;cursor:not-allowed}
 .mode.sel{border-color:var(--accent)!important;background:#1db95414!important}
 .exp{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#000;background:var(--amber);border-radius:9999px;padding:2px 7px}
 .empty{display:none;color:var(--dim);padding:40px 0;text-align:center}
@@ -910,6 +911,9 @@ async function loadPx(){try{
   const r=await fetch('/api/bleproxy');if(!r.ok)return;
   const p=await r.json();pxLast=p;
   const c=$('cproxy');c.style.display='';delete c.dataset.na;
+  const act=document.querySelector('#pxmodes .mode[data-m="2"]');
+  if(p.active_supported===false&&!act.disabled){act.disabled=true;
+   act.querySelector('small').textContent=t('Auf dem Original-OBI-Gateway nicht verfügbar: Der GATT-Client passt nicht neben die Verlaufs-Reserve im Flash.','Not available on the original OBI gateway: the GATT client does not fit next to the history reserve in flash.');}
   if(pxSel===null){pxSaved=p.mode;pxPick(p.mode);}
   const ip=(window.__st&&window.__st.ip)||location.hostname;
   const rate=p.rate+' '+t('Pakete/s','packets/s');

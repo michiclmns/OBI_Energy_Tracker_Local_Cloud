@@ -32,6 +32,15 @@
 
 #include <memory>
 
+// Active mode needs NimBLE's central role (GATT client). The stock C3 build leaves it out: its OTA slot
+// has to keep 256 KiB free at the end for the history that survives a firmware update, and the GATT
+// client does not fit into what remains. Boards without that constraint get both modes.
+#if CONFIG_BT_NIMBLE_ROLE_CENTRAL
+#define OBI_PROXY_ACTIVE 1
+#else
+#define OBI_PROXY_ACTIVE 0
+#endif
+
 using namespace esphome_api;
 
 namespace {
@@ -45,7 +54,9 @@ constexpr size_t OUT_LIMIT = 12 * 1024;              // a client this far behind
 constexpr uint32_t GATT_TIMEOUT_MS = 10000;
 constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;
 constexpr uint32_t MIN_HEAP_FOR_CONNECT = 28000;     // one GATT connection + discovery, measured with margin
-#ifdef CONFIG_BT_NIMBLE_MAX_CONNECTIONS
+#if !OBI_PROXY_ACTIVE
+constexpr int MAX_CONN = 0;
+#elif defined(CONFIG_BT_NIMBLE_MAX_CONNECTIONS)
 constexpr int MAX_CONN = CONFIG_BT_NIMBLE_MAX_CONNECTIONS;
 #else
 constexpr int MAX_CONN = 3;
@@ -102,6 +113,7 @@ class ScanCallbacks : public NimBLEScanCallbacks {
 };
 ScanCallbacks g_scanCallbacks;
 
+#if OBI_PROXY_ACTIVE
 // ------------------------------------------------------------------------------------ connections
 enum ConnState : uint8_t { C_FREE, C_CONNECTING, C_MTU, C_CONNECTED, C_DISCONNECTING };
 struct Conn {
@@ -259,6 +271,11 @@ Uuid toUuid(const ble_uuid_any_t &u) {
   return out;
 }
 
+#else
+struct Event { uint8_t *data; };   // the queue still exists; nothing ever posts to it
+QueueHandle_t g_events = nullptr;
+#endif  // OBI_PROXY_ACTIVE
+
 // ------------------------------------------------------------------------------------- scanning
 void scanner(bool want) {
   NimBLEScan *scan = NimBLEDevice::getScan();
@@ -279,6 +296,19 @@ void scanner(bool want) {
 class Radio : public Backend {
  public:
   void broadcastFree();
+#if !OBI_PROXY_ACTIVE
+  // Session never calls these unless DeviceInfo advertised active connections, which this build cannot.
+  void connectionsFree(Session &s) override { s.sendConnectionsFree(0, 0, nullptr, 0); }
+  void deviceRequest(Session &s, uint64_t a, uint32_t, uint32_t) override { s.sendConnection(a, false, 0, -1); }
+  void getServices(Session &s, uint64_t a) override { s.sendGattError(a, 0, -1); }
+  void read(Session &s, uint64_t a, uint16_t h) override { s.sendGattError(a, h, -1); }
+  void write(Session &s, uint64_t a, uint16_t h, bool, const uint8_t *, size_t) override { s.sendGattError(a, h, -1); }
+  void readDescriptor(Session &s, uint64_t a, uint16_t h) override { s.sendGattError(a, h, -1); }
+  void writeDescriptor(Session &s, uint64_t a, uint16_t h, const uint8_t *, size_t) override { s.sendGattError(a, h, -1); }
+  void notify(Session &s, uint64_t a, uint16_t h, bool) override { s.sendGattError(a, h, -1); }
+  void advertisementsSubscribed(Session &, bool) override {}
+  void closed(Session &) override {}
+#else
   void connectionsFree(Session &s) override {
     uint64_t used[MAX_CONN];
     size_t n = 0;
@@ -426,6 +456,7 @@ class Radio : public Backend {
       else if (c.state == C_CONNECTED || c.state == C_MTU) { c.state = C_DISCONNECTING; ble_gap_terminate(c.handle, BLE_ERR_REM_USER_CONN_TERM); }
     }
   }
+#endif
 };
 Radio g_radio;
 
@@ -438,6 +469,7 @@ Client g_clientSlots[MAX_CLIENTS];
 WiFiServer g_listener(API_PORT);
 bool g_listening = false;
 
+#if OBI_PROXY_ACTIVE
 void Radio::broadcastFree() {
   uint8_t used = 0;
   for (Conn &c : g_conns) if (c.state != C_FREE) ++used;
@@ -486,6 +518,10 @@ void handleEvent(Event &e) {
   }
   if (e.data) free(e.data);
 }
+#else
+void Radio::broadcastFree() {}
+void handleEvent(Event &e) { if (e.data) free(e.data); }
+#endif
 
 // ----------------------------------------------------------------------------- device identity
 String hostName() { return "obi-gateway-" + web_gateway_id(); }
@@ -508,7 +544,7 @@ void refreshInfo() {
   g_info.compilationTime = FW_BUILD_DATE;
   g_info.serverInfo = "Open OBI " FW_VERSION;
   g_info.features = FEATURE_PASSIVE_SCAN | FEATURE_RAW_ADVERTISEMENTS;
-  if (g_appliedMode == 2) g_info.features |= FEATURE_ACTIVE_CONNECTIONS | FEATURE_REMOTE_CACHING;
+  if (OBI_PROXY_ACTIVE && g_appliedMode == 2) g_info.features |= FEATURE_ACTIVE_CONNECTIONS | FEATURE_REMOTE_CACHING;
 }
 
 void dropClient(Client &cl) {
@@ -585,7 +621,9 @@ void proxyTask(void *) {
 
     // scanning only while somebody listens: no point spending airtime the WiFi needs on nobody
     bool connecting = false;
+#if OBI_PROXY_ACTIVE
     for (Conn &c : g_conns) if (c.state == C_CONNECTING) connecting = true;
+#endif
     if (g_bleReady && g_appliedMode) scanner(subscribers > 0 && !connecting);
 
     // advertisement batches
@@ -655,9 +693,12 @@ void addMdnsService() {
 // never uses it pays only for the code (~4 KB of RAM saved: ring, queue, task stack).
 static bool ensureRuntime() {
   if (!g_ring) g_ring = static_cast<RawAdvertisement *>(calloc(RING, sizeof(RawAdvertisement)));
+#if OBI_PROXY_ACTIVE
   if (!g_op.done) g_op.done = xSemaphoreCreateBinary();
-  if (!g_events) g_events = xQueueCreate(24, sizeof(Event));
-  if (!g_ring || !g_op.done || !g_events) { g_error = "memory"; return false; }
+  if (!g_op.done) { g_error = "memory"; return false; }
+#endif
+  if (!g_events) g_events = xQueueCreate(OBI_PROXY_ACTIVE ? 24 : 1, sizeof(Event));
+  if (!g_ring || !g_events) { g_error = "memory"; return false; }
   if (!g_task && xTaskCreate(proxyTask, "bleproxy", 6144, nullptr, 2, &g_task) != pdPASS) { g_error = "memory"; return false; }
   return true;
 }
@@ -666,7 +707,7 @@ void ble_proxy_init(WebServer *server) {
   g_server = server;
   Preferences p;
   if (p.begin("obiproxy", true)) { g_mode = p.getUChar("mode", 0); p.end(); }
-  if (g_mode > 2) g_mode = 0;
+  if (g_mode > 2 || (g_mode == 2 && !OBI_PROXY_ACTIVE)) g_mode = g_mode == 2 ? 1 : 0;
   if (g_mode && ensureRuntime()) startBle();
   Serial.printf("[proxy] Bluetooth proxy %s\n", g_mode == 0 ? "off" : g_mode == 1 ? "passive" : "active (experimental)");
 }
@@ -721,6 +762,7 @@ void ble_proxy_status() {
   j += ",\"subscribers\":" + String(g_subscribers);
   j += ",\"adverts\":" + String(g_advTotal) + ",\"dropped\":" + String(g_advDropped) + ",\"rate\":" + String(g_rate);
   j += ",\"connections\":" + String(g_connUsed) + ",\"limit\":" + String(MAX_CONN);
+  j += ",\"active_supported\":" + String(OBI_PROXY_ACTIVE ? "true" : "false");
   j += ",\"port\":" + String(API_PORT) + ",\"name\":\"" + hostName() + "\",\"mac\":\"" + String(bt) + "\"";
   j += ",\"reboot_required\":" + String(g_mode && !g_bleReady && !strcmp(g_error, "reboot") ? "true" : "false");
   j += ",\"error\":\"" + String(g_error) + "\"";
@@ -734,6 +776,7 @@ void ble_proxy_configure() {
   String v = g_server->arg("mode");
   if (v != "0" && v != "1" && v != "2") { g_server->send(400, "application/json", "{\"error\":\"mode\"}"); return; }
   uint8_t mode = uint8_t(v.toInt());
+  if (mode == 2 && !OBI_PROXY_ACTIVE) { g_server->send(400, "application/json", "{\"error\":\"active_unsupported\"}"); return; }
   Preferences p;
   if (!p.begin("obiproxy", false)) { g_server->send(503, "application/json", "{\"error\":\"storage\"}"); return; }
   bool ok = p.putUChar("mode", mode) == 1;
