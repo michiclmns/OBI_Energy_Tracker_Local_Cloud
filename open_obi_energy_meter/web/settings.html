@@ -1,217 +1,70 @@
 <!doctype html><html><head><meta charset=utf-8><link rel=icon href=/favicon.svg>
 <meta name=viewport content='width=device-width,initial-scale=1'><title>Open OBI Energy Tracker — Settings</title><style>
-:root{--bg:#121212;--panel:#181818;--panel2:#282828;--line:#282828;--txt:#fff;--dim:#a7a7a7;--accent:#1db954;--amber:#f59b23;--red:#e22134;--mono:ui-monospace,Menlo,Consolas,monospace}
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:var(--bg);color:var(--txt);font-size:14px}
-header{display:flex;align-items:center;gap:14px;padding:12px 20px;position:sticky;top:0;z-index:4}
-header .ttl{display:flex;flex-direction:column;line-height:1.2}header b{font-size:18px}header small{color:var(--dim);font-size:12px}
-.seg{margin-left:auto;display:flex}.seg button{cursor:pointer;font-size:13px}
-.back{font-size:13px;white-space:nowrap}
-.shell{display:grid;grid-template-columns:232px minmax(0,1fr);gap:28px;max-width:1120px;margin:0 auto;padding:24px 20px 60px}
-nav.side{position:sticky;top:76px;align-self:start;display:flex;flex-direction:column;gap:2px}
-.search{position:relative;margin-bottom:14px}
-.search input{width:100%;height:40px;border-radius:9999px!important;padding:0 14px 0 36px;font-size:14px}
-.search span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:14px;pointer-events:none}
-.catb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-radius:6px!important;
- color:#b3b3b3;font-weight:700;font-size:14px;padding:9px 12px;cursor:pointer}
-.catb i{font-style:normal;width:20px;text-align:center}
-.catb:hover{color:#fff;background:#1a1a1a}.catb.act{color:#fff;background:var(--panel2)}
-.catb .badge{margin-left:auto;width:8px;height:8px;border-radius:50%;background:transparent}
-.catb .badge.warn{background:var(--amber)}.catb .badge.bad{background:var(--red)}.catb .badge.ok{background:var(--accent)}
-.side .foot{margin-top:18px;padding:0 12px;color:var(--dim);font-size:12px;line-height:1.6}
-main{min-width:0}
-section.cat{display:none;flex-direction:column;gap:16px}section.cat.show{display:flex}
-.cathd{margin:2px 0 6px}.cathd h2{margin:0;font-size:32px;line-height:40px;font-weight:700;letter-spacing:-.02em}
-.cathd p{margin:4px 0 0;color:var(--dim);font-size:14px}
-.searching .cathd{display:none}.searching section.cat.show{gap:16px;margin-bottom:8px}
-.searching section.cat.show::before{content:attr(data-title);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
-.card{background:var(--panel);border-radius:8px;padding:20px 22px}
-.card.hit{box-shadow:inset 3px 0 0 var(--accent)}
-.chd{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
-.chd h3{margin:0;font-size:16px;line-height:22px;font-weight:700;flex:1}
-.chd .ic{font-size:18px;line-height:22px}
-.stat{font-size:13px;color:var(--dim);margin:2px 0 8px;line-height:1.5}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
-.on{background:var(--accent)}.off{background:var(--red)}.idle{background:#727272}
-label{display:block;font-size:12px;color:var(--dim);margin:12px 0 5px;font-weight:500}
-input,select,textarea{width:100%;color:var(--txt);border-radius:4px;padding:0 12px;height:40px;font-size:14px;font-family:inherit}
-textarea{height:auto;padding:10px 12px;font-family:var(--mono);font-size:12px}
-input[type=file]{padding:9px 12px;height:auto}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
-button{background:var(--accent);border:0;color:#000;font-weight:700;padding:0 24px;height:36px;cursor:pointer;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
-button.g{text-transform:none;letter-spacing:0;font-size:13px;padding:0 18px}
-.inl{display:flex;gap:8px}.inl>*:first-child{flex:1}
-.tog{display:flex!important;align-items:center;gap:12px;margin:14px 0 2px!important;cursor:pointer;color:var(--txt)!important;font-size:14px!important;font-weight:500}
-.tog input{appearance:none;-webkit-appearance:none;flex:none;width:40px!important;height:22px!important;padding:0!important;margin:0;border-radius:9999px!important;
- background:#535353!important;border:0!important;position:relative;cursor:pointer;transition:background .15s}
-.tog input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
-.tog input:checked{background:var(--accent)!important}.tog input:checked::after{left:21px}
-.msg{font-size:13px;color:var(--dim)}hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-.sub{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:22px 0 2px}
-details.adv,details.info{margin-top:14px}
-details>summary{cursor:pointer;list-style:none;color:#b3b3b3;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;user-select:none}
-details>summary::-webkit-details-marker{display:none}
-details>summary::before{content:"›";display:inline-block;transition:transform .15s;font-size:16px;line-height:1}
-details[open]>summary::before{transform:rotate(90deg)}
-details>summary:hover{color:#fff}
-details.adv>.in{margin-top:4px;padding:4px 0 0 14px;border-left:2px solid var(--panel2)}
-details.info>.in{margin-top:8px;color:var(--dim);font-size:13px;line-height:1.55}
-.note{font-size:13px;color:var(--dim);line-height:1.55}
-.warnt{color:var(--amber)}.badt{color:var(--red)}
-.cap{font-size:13px;line-height:1.55}
-.dep[hidden]{display:none}
-.bar{height:6px;background:#535353;border-radius:9999px;overflow:hidden;margin:14px 0 6px;display:none}
+:root{--bg:#0a0e14;--panel:#141a23;--panel2:#1b2430;--line:#232e3c;--txt:#eaf0f7;--dim:#7d8da0;--accent:#31d07a;--amber:#e3b341;--red:#f0616d;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:var(--bg);color:var(--txt)}
+header{display:flex;align-items:center;gap:12px;padding:11px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header b{font-size:15px}header a{color:var(--accent);text-decoration:none;font-size:13px;margin-left:12px}
+.seg{margin-left:auto;display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{background:transparent;border:0;border-radius:0;color:var(--dim);padding:7px 12px;cursor:pointer;font-size:13px;font-weight:600}.seg button.act{background:var(--accent);color:#04140a}
+.wrap{max-width:44rem;margin:22px auto;padding:0 14px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+h3{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font-size:14px;font-family:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button{background:var(--accent);border:0;color:#052012;font-weight:700;border-radius:9px;padding:9px 16px;cursor:pointer;font-size:14px}
+button.g{background:var(--panel2);color:var(--txt);border:1px solid var(--line);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.stat{font-size:13px;color:var(--dim);margin-bottom:6px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.on{background:var(--accent)}.off{background:var(--red)}.idle{background:#5b6b60}
+.msg{font-size:12.5px;color:var(--dim)}hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.bar{height:9px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:12px 0 6px;display:none}
 .bar.on{display:block}.fill{height:100%;width:0;background:var(--accent);transition:width .15s}
-.upd{background:#1db95414;border-radius:8px;padding:16px;margin:10px 0 2px}
-.upd b{color:var(--accent);font-size:15px}.upd button{margin-top:12px;width:100%}
-.okrow{color:var(--accent)}code{color:#1ed760;font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
-pre{background:#121212;border-radius:4px;padding:10px 12px}
-.danger{box-shadow:inset 0 0 0 1px #e2213455}
-.danger button.g{border-color:var(--red)!important;color:#ff6b78!important}
-.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
-.mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;height:auto;padding:12px 14px;text-align:left;text-transform:none;letter-spacing:0;
- background:var(--panel2)!important;color:#fff!important;border:2px solid transparent!important;border-radius:8px!important;font-weight:400}
-.mode:hover:not(:disabled){transform:none!important;background:#333!important}
-.mode b{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
-.mode small{font-size:12px;color:var(--dim);line-height:1.4}
-.mode:disabled{opacity:.45;cursor:not-allowed}
-.mode.sel{border-color:var(--accent)!important;background:#1db95414!important}
-.exp{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#000;background:var(--amber);border-radius:9999px;padding:2px 7px}
-.empty{display:none;color:var(--dim);padding:40px 0;text-align:center}
-@media (max-width:820px){
- .modes{grid-template-columns:1fr}
- header{padding:10px 14px;gap:10px}header small{display:none}
- .shell{grid-template-columns:1fr;gap:12px;padding:12px 12px 48px}
- nav.side{position:sticky;top:56px;z-index:3;background:var(--bg);flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:8px 0 10px;margin:0 -12px;padding-left:12px;padding-right:12px;scrollbar-width:none}
- nav.side::-webkit-scrollbar{display:none}
- .search{flex:0 0 160px;margin:0}.search input{height:34px}
- .catb{flex:none;width:auto;border-radius:9999px!important;background:var(--panel2);color:#fff;font-weight:500;padding:7px 14px;font-size:13px}
- .catb.act{background:#fff;color:#000}.catb i{display:none}.catb .badge{margin-left:0}
- .side .foot{display:none}
- .cathd h2{font-size:24px;line-height:32px}
- .card{padding:16px}
- .grid{grid-template-columns:1fr}
- input,select{font-size:16px}
- .row button{flex:1 1 auto}
-}
-/*GD:theme*/
-/* Green Deck theme -- single source for every page in web/. Do not edit the copies inside the .html files:
-   edit this file and run `python web/theme/sync_theme.py`; tests/test_web_theme.py fails while they drift.
-   Fonts: the stacks name DM Sans / JetBrains Mono first and fall back to the system UI fonts. Nothing is
-   fetched from Google Fonts -- the gateway is often reached on its own setup hotspot without internet, and
-   a local device should not report every page view to a third party. */
-:root{--bg:#121212;--panel:#181818;--panel2:#282828;--panel3:#333;--line:#282828;--line2:#727272;
- --txt:#fff;--dim:#a7a7a7;--dim2:#b3b3b3;--accent:#1db954;--accent2:#1ed760;--amber:#f59b23;--red:#e22134;
- --blue:#5aa9ff;--purple:#b48cff;--rx:#1ed760;--tx:#f59b23;
- --font:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
- --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-html{color-scheme:dark}
-body{background:var(--bg)!important;color:var(--txt);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
-::selection{background:var(--accent);color:#000}
-a{color:var(--txt)}
-header{background:#000!important;border-bottom:0!important;backdrop-filter:none!important}
-header b,h1{font-weight:800;letter-spacing:-.01em}
-header a{color:var(--dim2)!important;font-weight:700;text-decoration:none}
-header a:hover{color:var(--txt)!important}
-h2,h3{font-weight:700;letter-spacing:-.01em}
-/* buttons: pill primary, outlined secondary */
-button{font-family:var(--font);border-radius:9999px!important;transition:transform .12s,background .12s,border-color .12s,color .12s}
-button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--txt);outline-offset:2px}
-button.b,button.p,.gd-primary{background:var(--accent)!important;border:0!important;color:#000!important;font-weight:700}
-button.b:hover:not(:disabled),button.p:hover:not(:disabled),.gd-primary:hover:not(:disabled){background:var(--accent2)!important;transform:scale(1.04)}
-button.g,button.icon,.icon{background:transparent!important;border:1px solid var(--line2)!important;color:var(--txt)!important;font-weight:700}
-button.g:hover:not(:disabled),.icon:hover{border-color:var(--txt)!important}
-button:disabled{opacity:.45;cursor:not-allowed}
-/* language switch + other segmented controls become chips */
-.seg,.langtog{background:transparent!important;border:0!important;gap:6px;overflow:visible!important}
-.seg button,.langtog button{background:var(--panel2)!important;color:var(--txt)!important;border:0!important;padding:6px 14px!important;font-weight:500!important}
-.seg button.act,.langtog button.on{background:#fff!important;color:#000!important}
-/* fields: filled, borderless, white ring on focus */
-input,select,textarea{background:var(--panel2)!important;border:1px solid transparent!important;color:var(--txt)!important;border-radius:4px!important;font-family:var(--font)}
-input::placeholder,textarea::placeholder{color:var(--dim2)}
-input:focus,select:focus,textarea:focus{outline:none!important;border-color:#fff!important}
-input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
-code,.mono,pre{font-family:var(--mono)}
-code{color:var(--accent2)}
-/* surfaces: elevation through brightness, no outlines */
-.card,.panel,.kpi,.box,.pill{background:var(--panel)!important;border:0!important;border-radius:8px}
-.card::before{display:none!important}
-.dot.on,.on.dot{background:var(--accent);box-shadow:none}
-.dot.off{background:var(--red)}.dot.idle{background:var(--line2)}
-.bar .fill,.fill{background:var(--accent)!important}
-hr{border-top-color:var(--line)!important}
-.msg,.cap,.dim,.sub,.meta{color:var(--dim)}
-::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#3e3e3e;border-radius:9999px}::-webkit-scrollbar-track{background:transparent}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-input[type=file]{color:var(--dim)}
-input[type=file]::file-selector-button{background:transparent;color:#fff;border:1px solid var(--line2);border-radius:9999px;padding:5px 14px;margin-right:10px;font:700 13px var(--font);cursor:pointer}
-input[type=file]::file-selector-button:hover{border-color:#fff}
-/*GD:end*/
+.upd{background:linear-gradient(90deg,rgba(49,208,122,.16),rgba(49,208,122,.04));border:1px solid var(--accent);border-radius:11px;padding:14px;margin:6px 0 2px}
+.upd b{color:var(--accent);font-size:15px}.upd button{margin-top:10px;width:100%;padding:12px;font-size:15px}
+.okrow{color:var(--accent)}code{color:var(--accent);font-family:var(--mono)}
 </style></head><body>
-<header><span class=ttl><b data-en=Settings>Einstellungen</b><small>Open OBI Energy Tracker</small></span>
- <span class=seg><button id=lde onclick="setL('de')">DE</button><button id=len onclick="setL('en')">EN</button></span>
- <a class=back href="/" data-en="← Dashboard">← Dashboard</a></header>
-<div class=shell>
-<nav class=side id=side>
- <div class=search><span>⌕</span><input id=q type=search placeholder="Einstellung suchen" data-ph-en="Search settings" autocomplete=off></div>
- <button class=catb data-cat=net><i>📶</i><span data-en=Network>Netzwerk</span><span class=badge id=bdg-net></span></button>
- <button class=catb data-cat=ha><i>🏠</i><span data-en="Home Assistant">Home Assistant</span><span class=badge id=bdg-ha></span></button>
- <button class=catb data-cat=int><i>🔌</i><span data-en=Integrations>Integrationen</span><span class=badge id=bdg-int></span></button>
- <button class=catb data-cat=sys><i>⚙</i><span data-en=System>System</span><span class=badge id=bdg-sys></span></button>
- <button class=catb data-cat=fw><i>⬆</i><span data-en="Firmware & reset">Firmware &amp; Reset</span><span class=badge id=bdg-fw></span></button>
- <div class=foot data-en="Each card saves on its own. Advanced options are folded away under “Advanced”.">Jede Karte speichert für sich. Selten benötigte Optionen stecken unter „Erweitert“.</div>
-</nav>
-<main id=main>
-
-<section class=cat data-cat=net data-title="Netzwerk" data-title-en="Network">
- <div class=cathd><h2 data-en=Network>Netzwerk</h2><p data-en="How the gateway reaches your network.">Wie das Gateway dein Netzwerk erreicht.</p></div>
+<header><b>Open OBI Energy Tracker · ⚙ Settings</b><span class=seg><button id=lde onclick="setL('de')">DE</button><button id=len onclick="setL('en')">EN</button></span><a href="/">← Dashboard</a></header>
+<div class=wrap>
 
  <div class=card id=cwifi>
-  <div class=chd><span class=ic>📶</span><h3 data-en=WiFi>WLAN</h3></div>
+  <h3>📶 WiFi</h3>
   <div class=stat id=wfstat>…</div>
   <label id=lnet>Netzwerk (Scan)</label>
-  <div class=inl><select id=ssid><option value="">— scan —</option></select>
+  <div style="display:flex;gap:8px"><select id=ssid style="flex:1"><option value="">— scan —</option></select>
    <button class=g id=bscan onclick=scan()>Scan</button></div>
   <label id=lman>…oder SSID eingeben</label><input id=man placeholder=MyNetwork>
   <label id=lwpass>Passwort</label><input id=wpass type=password placeholder=••••>
   <div class=row><button onclick=connect()><span id=bconn>Verbinden &amp; speichern</span></button>
+   <button class=g onclick=portal()><span id=bportal>Setup-Portal (AP)</span></button>
    <span class=msg id=wfmsg></span></div>
- </div>
-
- <div class=card>
-  <div class=chd><span class=ic>📡</span><h3 data-en="Setup hotspot">Setup-Hotspot</h3></div>
+  <hr>
   <div class=stat id=apstat>…</div>
   <label id=lappass>Hotspot-Passwort (leer = offen)</label><input id=appass type=password autocomplete=new-password placeholder=•••••••• minlength=8>
-  <div class=row><button onclick=saveApPass()><span id=bapsave>Speichern</span></button><button class=g onclick=portal()><span id=bportal>Setup-Portal (AP)</span></button><span class=msg id=apmsg></span></div>
-  <details class=adv><summary data-en=Advanced>Erweitert</summary><div class=in>
-   <label class=tog><input type=checkbox id=aplim><span id=laplim>Hotspot nur 10 min nach Start oder Tastendruck</span></label>
-   <div class=row><button type=button class=g onclick=saveApLimit()><span id=baplsave>Speichern</span></button><span class=msg id=aplmsg></span></div>
-  </div></details>
+  <div class=row><button onclick=saveApPass()><span id=bapsave>Speichern</span></button><span class=msg id=apmsg></span></div>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+   <input type=checkbox id=aplim style="width:auto;margin:0"><span id=laplim>Hotspot nur 10 min nach Start oder Tastendruck</span></label>
+  <div class=row><button type=button onclick=saveApLimit()><span id=baplsave>Speichern</span></button><span class=msg id=aplmsg></span></div>
  </div>
 
  <div class=card>
-  <div class=chd><span class=ic>🌐</span><h3 id=hstip>Statische IP</h3></div>
+  <h3>🌐 <span id=hstip>Statische IP</span></h3>
   <div class=stat id=stipstat>…</div>
-  <label class=tog><input type=checkbox id=stipon><span id=lstipon>Statische IP statt DHCP verwenden</span></label>
-  <div class=dep data-dep=stipon>
-   <div class=grid>
-    <div><label id=lstipip>IP-Adresse</label><input id=stipip placeholder=192.168.1.50></div>
-    <div><label id=lstipsn>Subnetzmaske</label><input id=stipsn placeholder=255.255.255.0></div>
-    <div><label id=lstipgw>Gateway</label><input id=stipgw placeholder=192.168.1.1></div>
-    <div><label id=lstipd1>DNS 1</label><input id=stipd1 placeholder=192.168.1.1></div>
-   </div>
-   <label id=lstipd2>DNS 2 (optional)</label><input id=stipd2 placeholder="8.8.8.8">
-   <p class="cap badt" id=stipwarn></p>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+   <input type=checkbox id=stipon style="width:auto;margin:0"><span id=lstipon>Statische IP statt DHCP verwenden</span></label>
+  <div class=grid>
+   <div><label id=lstipip>IP-Adresse</label><input id=stipip placeholder=192.168.1.50></div>
+   <div><label id=lstipsn>Subnetzmaske</label><input id=stipsn placeholder=255.255.255.0></div>
+   <div><label id=lstipgw>Gateway</label><input id=stipgw placeholder=192.168.1.1></div>
+   <div><label id=lstipd1>DNS 1</label><input id=stipd1 placeholder=192.168.1.1></div>
   </div>
+  <label id=lstipd2>DNS 2 (optional)</label><input id=stipd2 placeholder="8.8.8.8">
+  <p class=cap id=stipwarn style="color:var(--red)"></p>
   <div class=row><button onclick=saveStaticIp()><span id=bstip>Speichern</span></button><span class=msg id=stipmsg></span></div>
  </div>
-</section>
-
-<section class=cat data-cat=ha data-title="Home Assistant" data-title-en="Home Assistant">
- <div class=cathd><h2>Home Assistant</h2><p data-en="MQTT connection, auto-discovery and how the gateway is named.">MQTT-Verbindung, Auto-Discovery und wie das Gateway heißt.</p></div>
 
  <div class=card>
-  <div class=chd><span class=ic>🔗</span><h3>MQTT</h3></div>
+  <h3>⚙ MQTT</h3>
   <div class=stat id=mqstat>…</div>
   <div class=grid>
    <div><label id=lhost>Server</label><input id=mh placeholder=192.168.1.10 maxlength=63></div>
@@ -220,140 +73,27 @@ input[type=file]::file-selector-button:hover{border-color:#fff}
    <div><label id=lpass>Passwort</label><input id=mpw type=password placeholder=•••• maxlength=127></div>
   </div>
   <label id=ltopic>Basis-Topic</label><input id=mt placeholder=obi/gateway maxlength=47>
-  <details class=adv><summary data-en="Advanced: TLS">Erweitert: TLS</summary><div class=in>
-   <label class=tog><input type=checkbox id=mtls><span id=ltls>MQTTS (TLS-Verschlüsselung)</span></label>
-   <div class=dep data-dep=mtls>
-    <label id=lca>CA-Zertifikat (PEM, optional)</label>
-    <textarea id=mca rows=3 placeholder="-----BEGIN CERTIFICATE-----"></textarea>
-    <div class=row><button class=g onclick=tlsDiag()><span id=btls>TLS prüfen</span></button></div>
-    <pre id=tlsout class=cap style="white-space:pre-wrap;word-break:break-word;margin:10px 0 0;font-size:12px"></pre>
-   </div>
-  </div></details>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+   <input type=checkbox id=mtls style="width:auto;margin:0"><span id=ltls>MQTTS (TLS-Verschlüsselung)</span></label>
+  <label id=lca>CA-Zertifikat (PEM, optional)</label>
+  <textarea id=mca rows=3 placeholder="-----BEGIN CERTIFICATE-----" style="width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font-family:var(--mono);font-size:12px"></textarea>
   <div class=row><button onclick=saveMqtt()><span id=bmsave>Speichern</span></button>
    <button class=g onclick=disc()><span id=bdisc>Discovery senden</span></button>
+   <button class=g onclick=tlsDiag()><span id=btls>TLS prüfen</span></button>
    <span class=msg id=mqmsg></span></div>
- </div>
-
- <div class=card id=cproxy data-na=1 style=display:none>
-  <div class=chd><span class=ic>ᛒ</span><h3 data-en="Bluetooth proxy">Bluetooth-Proxy</h3></div>
-  <div class=stat id=pxstat>…</div>
-  <div class=modes id=pxmodes>
-   <button type=button class=mode data-m=0><b data-en=Off>Aus</b><small data-en="No scanning, port 6053 closed.">Kein Scannen, Port 6053 geschlossen.</small></button>
-   <button type=button class=mode data-m=1><b data-en=Passive>Passiv</b><small data-en="Forwards what BLE sensors broadcast: thermometers, BTHome, presence.">Leitet weiter, was BLE-Sensoren senden: Thermometer, BTHome, Anwesenheit.</small></button>
-   <button type=button class=mode data-m=2><b><span data-en=Active>Aktiv</span><span class=exp data-en=experimental>experimentell</span></b><small data-en="Also connects to devices for Home Assistant, e.g. SwitchBot or locks.">Verbindet sich zusätzlich für Home Assistant mit Geräten, z. B. SwitchBot oder Schlössern.</small></button>
-  </div>
-  <p class="cap warnt" id=pxwarn hidden></p>
-  <details class=info><summary data-en="How do I add it to Home Assistant?">Wie binde ich ihn in Home Assistant ein?</summary><div class=in id=pxhow></div></details>
-  <div class=row><button onclick=savePx()><span id=bpx>Speichern</span></button>
-   <button class=g id=pxreboot onclick=pxReboot() hidden><span data-en="Reboot now">Jetzt neu starten</span></button>
-   <span class=msg id=pxmsg></span></div>
+  <pre id=tlsout class=cap style="white-space:pre-wrap;word-break:break-word;margin:8px 0 0;font-family:var(--mono);font-size:12px"></pre>
  </div>
 
  <div class=card>
-  <div class=chd><span class=ic>🏷</span><h3 id=hgwname>Gateway-Name</h3></div>
+  <h3>🏷 <span id=hgwname>Gateway-Name</span></h3>
   <div class=stat id=gwnstat>…</div>
   <label id=lgwname>Anzeigename (leer = Standard, auch in Home Assistant)</label>
   <input id=gwname placeholder="OBI Gateway …">
   <div class=row><button onclick=saveGwName()><span id=bgwname>Speichern</span></button><span class=msg id=gwnmsg></span></div>
  </div>
-</section>
-
-<section class=cat data-cat=int data-title="Integrationen" data-title-en="Integrations">
- <div class=cathd><h2 data-en=Integrations>Integrationen</h2><p data-en="Optional extras — all off by default.">Optionale Zusatzfunktionen — alle standardmäßig aus.</p></div>
 
  <div class=card>
-  <div class=chd><span class=ic>🔋</span><h3 id=heco>EcoFlow STREAM (EcoTracker-Emulation)</h3></div>
-  <div class=stat id=ecostat>…</div>
-  <details class=info><summary data-en="What does this do?">Was macht das?</summary><div class=in id=econote></div></details>
-  <label class=tog><input type=checkbox id=ecoon><span id=lecoon>Aktiviert</span></label>
-  <div class=dep data-dep=ecoon>
-   <div class=grid>
-    <div><label id=lecordr>Reader</label><select id=ecordr><option value=auto id=oecoauto>Automatisch</option></select></div>
-    <div><label id=lecoph>Phase</label><select id=ecoph>
-     <option value=0>L1</option><option value=1>L2</option><option value=2>L3</option></select></div>
-   </div>
-   <details class=adv><summary data-en=Advanced>Erweitert</summary><div class=in>
-    <label id=lecosrc>Leistungswert</label><select id=ecosrc>
-     <option value=0 id=oecosrc0>Automatisch</option><option value=1 id=oecosrc1>Nur gemessen</option><option value=2 id=oecosrc2>Nur berechnet</option></select>
-    <label id=lecostale>Fehler melden, wenn Messwert älter als (Sekunden, 0 = nie)</label><input id=ecostale type=number min=0 max=65535 placeholder=300>
-    <label id=lecoallow>Erlaubte Clients für /v1/json (leer = alle)</label><input id=ecoallow maxlength=127 placeholder="192.168.1.50, 10.0.0.0/8">
-    <div class=note id=ecoallowhint style="margin-top:6px"></div>
-   </div></details>
-   <div class=note id=ecoid style="margin-top:12px"></div>
-  </div>
-  <div class=row><button onclick=saveEco()><span id=beco>Speichern</span></button><button class=g onclick=ecoPair()><span id=becopair>Kopplungsmodus</span></button><span class=msg id=ecomsg></span></div>
-  <div class=note id=ecopairhint style="margin-top:8px"></div>
- </div>
-
- <div class=card id=cble data-na=1 style=display:none>
-  <div class=chd><span class=ic>ᛒ</span><h3 id=hble>BTHome (verschlüsselte BLE-Leistungsausgabe)</h3></div>
-  <div class=stat id=blestat>…</div>
-  <details class=info><summary data-en="What does this do?">Was macht das?</summary><div class=in id=blenote></div></details>
-  <label class=tog><input type=checkbox id=bleon><span id=lbleon>Aktiviert</span></label>
-  <div class=dep data-dep=bleon>
-   <label id=lblerdr>Reader</label><select id=blerdr></select>
-   <label id=lblekey>Bindkey (32 Hex-Zeichen)</label>
-   <div class=inl>
-    <input id=blekey type=password maxlength=32 autocomplete=off spellcheck=false>
-    <button type=button class=g onclick=bleGenKey()><span id=bblegen>Erzeugen</span></button></div>
-   <div class=note id=blekeyhint style="margin-top:6px"></div>
-   <details class=adv><summary data-en=Advanced>Erweitert</summary><div class=in>
-    <label id=lblestale>Senden beenden, wenn Messwert älter als (Sekunden)</label>
-    <input id=blestale type=number min=5 max=3600 placeholder=60>
-   </div></details>
-   <div class=note id=bleid style="margin-top:12px"></div>
-  </div>
-  <div class=row><button onclick=saveBle()><span id=bble>Speichern</span></button>
-   <button class=g id=blerebootb onclick=bleReboot() style=display:none><span id=bblereboot>Jetzt neu starten</span></button>
-   <span class=msg id=blemsg></span></div>
- </div>
-
- <div class=card>
-  <div class=chd><span class=ic>📤</span><h3 id=hftp>FTP-Backup der Historie</h3></div>
-  <div class=stat id=ftpstat>…</div>
-  <label class=tog><input type=checkbox id=ftpen><span id=lftpen>Aktiviert</span></label>
-  <div class=dep data-dep=ftpen>
-   <div class=grid>
-    <div><label id=lftphost>Server</label><input id=ftphost placeholder=192.168.1.20></div>
-    <div><label>Port</label><input id=ftpport type=number placeholder=21></div>
-    <div><label id=lftpuser>Benutzer</label><input id=ftpuser></div>
-    <div><label id=lftppass>Passwort</label><input id=ftppass type=password placeholder=••••></div>
-   </div>
-   <label id=lftppath>Zielordner (leer = Login-Verzeichnis)</label><input id=ftppath placeholder="backups/obi">
-   <div class=sub data-en=Schedule>Zeitplan</div>
-   <label class=tog><input type=checkbox id=ftpuseiv><span id=lftpuseiv>Nach Intervall hochladen</span></label>
-   <div class="inl dep" data-dep=ftpuseiv style="margin-top:8px"><input id=ftpivln type=number min=1 value=24>
-    <select id=ftpivlu style="flex:1"><option value=1 id=oftpM>Minuten</option><option value=60 selected id=oftpH>Stunden</option></select></div>
-   <label class=tog><input type=checkbox id=ftpusetm><span id=lftpusetm>Zu fester Uhrzeit hochladen</span></label>
-   <div class="inl dep" data-dep=ftpusetm style="align-items:center;margin-top:8px">
-    <input id=ftphh type=number min=0 max=23 value=2>
-    <span style="color:var(--dim);flex:none">:</span>
-    <input id=ftpmm type=number min=0 max=59 value=0 style="flex:1">
-   </div>
-   <label id=lftpwin>Datenfenster (Zeitraum je Export)</label>
-   <select id=ftpwin>
-    <option value=0 id=owinall>Alle gespeicherten Daten</option>
-    <option value=1 id=owin24h>Letzte 24 Stunden</option>
-    <option value=2 id=owinprevday>Voriger Kalendertag</option>
-    <option value=3 id=owin7d>Letzte 7 Tage</option>
-    <option value=4 id=owin30d>Letzte 30 Tage</option>
-   </select>
-   <p class="cap badt" id=ftpwarn></p>
-   <div class=note id=ftpnote></div>
-  </div>
-  <div class=row><button onclick=saveFtp()><span id=bftp>Speichern</span></button>
-   <button class=g onclick=ftpRunNow()><span id=bftprun>Jetzt hochladen</span></button>
-   <button class=g onclick=ftpShowLog()><span id=bftplog>Log anzeigen</span></button>
-   <span class=msg id=ftpmsg></span></div>
-  <pre id=ftplogbox style="display:none;margin-top:12px;max-height:280px;overflow:auto;font-size:11.5px;white-space:pre-wrap;word-break:break-word"></pre>
- </div>
-</section>
-
-<section class=cat data-cat=sys data-title="System" data-title-en="System">
- <div class=cathd><h2>System</h2><p data-en="Access, time, display and storage of the gateway itself.">Zugang, Zeit, Anzeige und Speicher des Gateways.</p></div>
-
- <div class=card>
-  <div class=chd><span class=ic>🔒</span><h3 id=hauth>Web-Zugang</h3></div>
+  <h3>🔒 <span id=hauth>Web-Zugang</span></h3>
   <div class=stat id=austat>…</div>
   <div class=grid>
    <div><label id=lauser>Benutzer (leer = offen)</label><input id=au autocomplete=username></div>
@@ -365,7 +105,7 @@ input[type=file]::file-selector-button:hover{border-color:#fff}
  </div>
 
  <div class=card>
-  <div class=chd><span class=ic>🕐</span><h3 id=htime>Zeit</h3></div>
+  <h3>🕐 <span id=htime>Zeit</span></h3>
   <div class=stat id=tzstat>…</div>
   <label id=ltz>Zeitzone</label>
   <select id=tzsel onchange=tzPick()>
@@ -380,84 +120,163 @@ input[type=file]::file-selector-button:hover{border-color:#fff}
    <option value="UTC0">UTC</option>
    <option value="">— custom / POSIX —</option>
   </select>
-  <details class=adv><summary data-en=Advanced>Erweitert</summary><div class=in>
-   <label>POSIX TZ</label><input id=tztext placeholder="CET-1CEST,M3.5.0,M10.5.0/3">
-   <label id=lntp>NTP-Server</label><input id=ntptext placeholder="pool.ntp.org">
-  </div></details>
+  <label>POSIX TZ</label><input id=tztext placeholder="CET-1CEST,M3.5.0,M10.5.0/3">
+  <label id=lntp>NTP-Server</label><input id=ntptext placeholder="pool.ntp.org">
   <div class=row><button onclick=saveTz()><span id=btz>Speichern</span></button><span class=msg id=tzmsg></span></div>
  </div>
 
  <div class=card>
-  <div class=chd><span class=ic>💡</span><h3 id=hmisc>Anzeige</h3></div>
-  <label class=tog><input type=checkbox id=night><span id=lnight>Nachtmodus: normale LED-Aktivität aus</span></label>
-  <div class=row style="margin-top:10px"><button type=button class=g onclick=saveNightMode()><span id=bnsave>Speichern</span></button><span class=msg id=nmsg></span></div>
-  <hr>
-  <label id=lnumfmt style="margin-top:0">Zahlenformat</label>
+  <h3>⚙ <span id=hmisc>Sonstiges</span></h3>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+   <input type=checkbox id=night style="width:auto;margin:0"><span id=lnight>Nachtmodus: normale LED-Aktivität aus</span></label>
+  <div class=row><button type=button onclick=saveNightMode()><span id=bnsave>Speichern</span></button><span class=msg id=nmsg></span></div>
+  <label id=lnumfmt style="margin-top:14px;display:block">Zahlenformat</label>
   <select id=numfmt><option value=0>Automatisch (nach Sprache)</option><option value=1>1.234,56 (EU)</option><option value=2>1,234.56 (US)</option></select>
-  <div class=row><button type=button class=g onclick=saveNumFmt()><span id=bnumfmt>Speichern</span></button><span class=msg id=numfmtmsg></span></div>
- </div>
-
- <div class=card>
-  <div class=chd><span class=ic>💾</span><h3 id=lhist>Verlaufsspeicher</h3></div>
+  <div class=row><button type=button onclick=saveNumFmt()><span id=bnumfmt>Speichern</span></button><span class=msg id=numfmtmsg></span></div>
+  <label id=lhist style="margin-top:14px;display:block">Verlaufsspeicher</label>
   <select id=histstore>
    <option value=0 id=ohist0>Vollständig: Rohwerte + Tageswerte</option>
    <option value=1 id=ohist1>Nur Tageswerte (kaum Schreibzugriffe)</option>
    <option value=2 id=ohist2>Aus: nichts auf den Flash schreiben</option>
   </select>
-  <details class=info><summary data-en="What do the options mean?">Was bedeuten die Optionen?</summary><div class=in><p class=cap id=caphist style="margin:0"></p></div></details>
+  <p class=cap id=caphist></p>
   <div class=row><button type=button onclick=saveHistMode()><span id=bhist>Speichern</span></button><span class=msg id=histmsg></span></div>
  </div>
 
  <div class=card>
-  <div class=chd><span class=ic>📻</span><h3 id=hlora>LoRa-Reichweite</h3></div>
-  <div class=stat id=lorastat>…</div>
-  <details class=adv><summary data-en="Expert setting — change only with matching reader firmware">Experteneinstellung — nur mit passender Reader-Firmware ändern</summary><div class=in>
-   <label id=llorasf>Spreizfaktor (Spreading Factor)</label>
-   <select id=lorasf onchange=loraSfChanged()><option value=7>SF7 (Standard)</option><option value=9>SF9 (mehr Reichweite, langsamer)</option></select>
-   <p class="cap warnt" id=lorawarn></p>
-   <p class="cap badt" id=lorawarn9 style="display:none"></p>
-   <div class=row><button type=button onclick=saveLoraSf()><span id=blorasave>Speichern</span></button><span class=msg id=lorasfmsg></span></div>
-  </div></details>
+  <h3>🔋 <span id=heco>EcoFlow STREAM (EcoTracker-Emulation)</span></h3>
+  <div class=stat id=ecostat>…</div>
+  <div class=msg id=econote style="margin:2px 0 8px"></div>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+   <input type=checkbox id=ecoon style="width:auto;margin:0"><span id=lecoon>Aktiviert</span></label>
+  <div class=grid>
+   <div><label id=lecordr>Reader</label><select id=ecordr><option value=auto id=oecoauto>Automatisch</option></select></div>
+   <div><label id=lecosrc>Leistungswert</label><select id=ecosrc>
+    <option value=0 id=oecosrc0>Automatisch</option><option value=1 id=oecosrc1>Nur gemessen</option><option value=2 id=oecosrc2>Nur berechnet</option></select></div>
+   <div><label id=lecoph>Phase</label><select id=ecoph>
+    <option value=0>L1</option><option value=1>L2</option><option value=2>L3</option></select></div>
+  </div>
+  <label id=lecostale>Fehler melden, wenn Messwert älter als (Sekunden, 0 = nie)</label><input id=ecostale type=number min=0 max=65535 placeholder=300>
+  <label id=lecoallow>Erlaubte Clients für /v1/json (leer = alle)</label><input id=ecoallow maxlength=127 placeholder="192.168.1.50, 10.0.0.0/8">
+  <div class=msg id=ecoallowhint style="margin:2px 0 8px"></div>
+  <div class=msg id=ecoid style="margin-top:10px"></div>
+  <div class=row><button onclick=saveEco()><span id=beco>Speichern</span></button><button onclick=ecoPair()><span id=becopair>Kopplungsmodus</span></button><span class=msg id=ecomsg></span></div>
+  <div class=msg id=ecopairhint style="margin-top:6px"></div>
  </div>
-</section>
 
-<section class=cat data-cat=fw data-title="Firmware & Reset" data-title-en="Firmware & reset">
- <div class=cathd><h2 data-en="Firmware & reset">Firmware &amp; Reset</h2><p data-en="Updates for the gateway itself and the way back to a clean slate.">Updates für das Gateway selbst und der Weg zurück zum Auslieferungszustand.</p></div>
+ <div class=card id=cble style=display:none>
+  <h3>📶 <span id=hble>BTHome (verschlüsselte BLE-Leistungsausgabe)</span></h3>
+  <div class=stat id=blestat>…</div>
+  <div class=msg id=blenote style="margin:2px 0 8px"></div>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+   <input type=checkbox id=bleon style="width:auto;margin:0"><span id=lbleon>Aktiviert</span></label>
+  <div class=grid>
+   <div><label id=lblerdr>Reader</label><select id=blerdr></select></div>
+   <div><label id=lblestale>Senden beenden, wenn Messwert älter als (Sekunden)</label>
+    <input id=blestale type=number min=5 max=3600 placeholder=60></div>
+  </div>
+  <label id=lblekey>Bindkey (32 Hex-Zeichen)</label>
+  <div style="display:flex;gap:6px">
+   <input id=blekey type=password maxlength=32 autocomplete=off spellcheck=false style="flex:1">
+   <button type=button class=g onclick=bleGenKey()><span id=bblegen>Erzeugen</span></button></div>
+  <div class=msg id=blekeyhint style="margin:4px 0 0"></div>
+  <div class=msg id=bleid style="margin-top:10px"></div>
+  <div class=row><button onclick=saveBle()><span id=bble>Speichern</span></button>
+   <button class=g id=blerebootb onclick=bleReboot() style=display:none><span id=bblereboot>Jetzt neu starten</span></button>
+   <span class=msg id=blemsg></span></div>
+ </div>
+
+ <div class=card id=cpx style=display:none>
+  <h3>ᛒ <span id=hpx>Bluetooth-Proxy für Home Assistant</span></h3>
+  <div class=stat id=pxstat>…</div>
+  <div class=msg id=pxnote style="margin:2px 0 8px"></div>
+  <label id=lpxmode>Modus</label>
+  <select id=pxmode onchange=pxWarn()><option value=0 id=opx0>Aus</option><option value=1 id=opx1>Passiv</option><option value=2 id=opx2>Aktiv (experimentell)</option></select>
+  <div class=msg id=pxwarn style="margin-top:6px;color:var(--amber)"></div>
+  <div class=msg id=pxhow style="margin-top:10px"></div>
+  <div class=row><button onclick=savePx()><span id=bpx>Speichern</span></button>
+   <button class=g id=pxreboot onclick=pxReboot() style=display:none><span id=bpxreboot>Jetzt neu starten</span></button>
+   <span class=msg id=pxmsg></span></div>
+ </div>
 
  <div class=card>
-  <div class=chd><span class=ic>⬆</span><h3 data-en="Firmware update">Firmware-Update</h3></div>
-  <div class=stat id=fwcur>…</div>
-  <div id=ghbox class=msg>GitHub wird geprüft…</div>
-  <div class=row><button class=g id=ghbtn onclick=ghCheck()>Auf Updates prüfen</button><button class=g id=ghdl onclick=ghUpdate()>Neueste neu laden</button></div>
-  <hr>
-  <label class=tog style="margin-top:0!important"><input type=checkbox id=ghauto><span id=lghauto>Automatisches Update (Standard: aus)</span></label>
-  <div class=dep data-dep=ghauto>
-   <div class=grid>
-    <div><label id=lghivl>Prüfintervall</label>
-     <div class=inl><input id=ghivln type=number min=1 value=24>
-      <select id=ghivlu style="flex:1"><option value=1 id=oghH>Stunden</option><option value=24 selected id=oghD>Tage</option></select></div></div>
-    <div><label id=lghrepo>Git-Repo (owner/repo oder GitHub-URL)</label><input id=ghrepo placeholder="atc1441/OBI_Energy_Tracker_Local_Cloud"></div>
-   </div>
+  <h3>📤 <span id=hftp>FTP-Backup der Historie</span></h3>
+  <div class=stat id=ftpstat>…</div>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+   <input type=checkbox id=ftpen style="width:auto;margin:0"><span id=lftpen>Aktiviert</span></label>
+  <div class=grid>
+   <div><label id=lftphost>Server</label><input id=ftphost placeholder=192.168.1.20></div>
+   <div><label>Port</label><input id=ftpport type=number placeholder=21></div>
+   <div><label id=lftpuser>Benutzer</label><input id=ftpuser></div>
+   <div><label id=lftppass>Passwort</label><input id=ftppass type=password placeholder=••••></div>
   </div>
-  <div class=note id=ghautonote style="margin:10px 0 0"></div>
+  <label id=lftppath>Zielordner (leer = Login-Verzeichnis)</label><input id=ftppath placeholder="backups/obi">
+  <label style="display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer">
+   <input type=checkbox id=ftpuseiv style="width:auto;margin:0"><span id=lftpuseiv>Nach Intervall hochladen</span></label>
+  <div style="display:flex;gap:6px;margin-top:6px"><input id=ftpivln type=number min=1 value=24 style="flex:1">
+   <select id=ftpivlu style="flex:1"><option value=1 id=oftpM>Minuten</option><option value=60 selected id=oftpH>Stunden</option></select></div>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer">
+   <input type=checkbox id=ftpusetm style="width:auto;margin:0"><span id=lftpusetm>Zu fester Uhrzeit hochladen</span></label>
+  <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
+   <input id=ftphh type=number min=0 max=23 value=2 style="flex:1">
+   <span style="color:var(--dim)">:</span>
+   <input id=ftpmm type=number min=0 max=59 value=0 style="flex:1">
+  </div>
+  <label id=lftpwin style="margin-top:14px;display:block">Datenfenster (Zeitraum je Export)</label>
+  <select id=ftpwin>
+   <option value=0 id=owinall>Alle gespeicherten Daten</option>
+   <option value=1 id=owin24h>Letzte 24 Stunden</option>
+   <option value=2 id=owinprevday>Voriger Kalendertag</option>
+   <option value=3 id=owin7d>Letzte 7 Tage</option>
+   <option value=4 id=owin30d>Letzte 30 Tage</option>
+  </select>
+  <p class=cap id=ftpwarn style="color:var(--red)"></p>
+  <div class=msg id=ftpnote style="margin:8px 0 0"></div>
+  <div class=row><button onclick=saveFtp()><span id=bftp>Speichern</span></button>
+   <button class=g onclick=ftpRunNow()><span id=bftprun>Jetzt hochladen</span></button>
+   <button class=g onclick=ftpShowLog()><span id=bftplog>Log anzeigen</span></button>
+   <span class=msg id=ftpmsg></span></div>
+  <pre id=ftplogbox style="display:none;margin-top:10px;max-height:280px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;word-break:break-word"></pre>
+ </div>
+
+ <div class=card>
+  <h3>📡 <span id=hlora>LoRa-Reichweite</span></h3>
+  <div class=stat id=lorastat>…</div>
+  <label id=llorasf>Spreizfaktor (Spreading Factor)</label>
+  <select id=lorasf onchange=loraSfChanged()><option value=7>SF7 (Standard)</option><option value=9>SF9 (mehr Reichweite, langsamer)</option></select>
+  <p class=cap id=lorawarn style="color:var(--amber)"></p>
+  <p class=cap id=lorawarn9 style="color:var(--red);display:none"></p>
+  <div class=row><button type=button onclick=saveLoraSf()><span id=blorasave>Speichern</span></button><span class=msg id=lorasfmsg></span></div>
+ </div>
+
+ <div class=card>
+  <h3>⬆ Firmware</h3>
+  <div class=stat id=fwcur>…</div>
+  <div class=row style="margin-top:2px"><button class=g id=ghbtn onclick=ghCheck()>Auf Updates prüfen</button><button class=g id=ghdl onclick=ghUpdate()>Neueste neu laden</button></div>
+  <div id=ghbox class=msg>GitHub wird geprüft…</div>
+  <hr>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+   <input type=checkbox id=ghauto style="width:auto;margin:0"><span id=lghauto>Automatisches Update (Standard: aus)</span></label>
+  <div class=grid>
+   <div><label id=lghrepo>Git-Repo (owner/repo oder GitHub-URL)</label><input id=ghrepo placeholder="atc1441/OBI_Energy_Tracker_Local_Cloud"></div>
+   <div><label id=lghivl>Prüfintervall</label>
+    <div style="display:flex;gap:6px"><input id=ghivln type=number min=1 value=24 style="flex:1">
+     <select id=ghivlu style="flex:1"><option value=1 id=oghH>Stunden</option><option value=24 selected id=oghD>Tage</option></select></div></div>
+  </div>
+  <div class=msg id=ghautonote style="margin:8px 0 0"></div>
   <div class=row><button onclick=saveGhAuto()><span id=bghauto>Speichern</span></button><span class=msg id=ghautomsg></span></div>
-  <details class=adv><summary id=lman2>Manuell flashen (.bin dieses Boards)</summary><div class=in>
-   <input type=file id=file accept=.bin style="margin-top:8px">
-   <div class=bar id=bar><div class=fill id=fill></div></div>
-   <div class=msg id=upmsg></div>
-   <div class=row><button id=upbtn onclick=upload()><span id=bflash>Flashen &amp; neustart</span></button></div>
-  </div></details>
+  <hr>
+  <label id=lman2>Manuell flashen (.bin dieses Boards)</label>
+  <input type=file id=file accept=.bin>
+  <div class=bar id=bar><div class=fill id=fill></div></div>
+  <div class=msg id=upmsg></div>
+  <div class=row><button id=upbtn onclick=upload()><span id=bflash>Flashen &amp; neustart</span></button></div>
+  <hr>
+  <label id=lfr>Werkseinstellungen</label>
+  <div class=msg id=frnote style="margin:2px 0 8px">Löscht WLAN, MQTT und Login-Daten, dann Neustart ins Setup-Portal.</div>
+  <div class=row><button class=g id=frbtn onclick=factoryReset() style="border-color:var(--red);color:var(--red)"><span id=bfr>Auf Werkseinstellungen zurücksetzen</span></button><span class=msg id=frmsg></span></div>
  </div>
 
- <div class="card danger">
-  <div class=chd><span class=ic>⚠</span><h3 id=lfr>Werkseinstellungen</h3></div>
-  <div class=note id=frnote>Löscht WLAN, MQTT und Login-Daten, dann Neustart ins Setup-Portal.</div>
-  <div class=row><button class=g id=frbtn onclick=factoryReset()><span id=bfr>Auf Werkseinstellungen zurücksetzen</span></button><span class=msg id=frmsg></span></div>
- </div>
-</section>
-
-<div class=empty id=noresult data-en="No setting matches that search.">Keine Einstellung passt zur Suche.</div>
-</main>
 </div>
 <script>
 const $=i=>document.getElementById(i);
@@ -493,7 +312,7 @@ $('ghbtn').textContent=t('Auf Updates prüfen','Check for updates');$('ghdl').te
 $('lghauto').textContent=t('Automatisches Update (Standard: aus)','Automatic update (default: off)');$('lghrepo').textContent=t('Git-Repo (owner/repo oder GitHub-URL)','Git repo (owner/repo or GitHub URL)');
 $('lghivl').textContent=t('Prüfintervall','Check interval');$('oghH').textContent=t('Stunden','hours');$('oghD').textContent=t('Tage','days');$('bghauto').textContent=t('Speichern','Save');
 $('htime').textContent=t('Zeit','Time');$('ltz').textContent=t('Zeitzone','Timezone');$('lntp').textContent=t('NTP-Server','NTP server');$('btz').textContent=t('Speichern','Save');
-$('hmisc').textContent=t('Anzeige','Display');$('lnight').textContent=t('Nachtmodus (normale LED-Aktivität aus)','Night mode (mute normal LED activity)');
+$('hmisc').textContent=t('Sonstiges','Misc');$('lnight').textContent=t('Nachtmodus (normale LED-Aktivität aus)','Night mode (mute normal LED activity)');
 $('bnsave').textContent=t('Speichern','Save');
 $('lnumfmt').textContent=t('Zahlenformat (kWh/W/€ im gesamten Web-UI)','Number format (kWh/W/€ across the whole web UI)');
 $('lhist').textContent=t('Verlaufsspeicher','History storage');
@@ -895,88 +714,43 @@ async function factoryReset(){
  $('frbtn').disabled=true;$('frmsg').textContent=t('setze zurück…','resetting…');
  try{await fetch('/api/factory_reset',{method:'POST'});}catch(e){}
  $('frmsg').textContent=t('zurückgesetzt — Neustart ins Setup-Portal…','reset — rebooting into setup portal…');}
-// Bluetooth proxy card. /api/bleproxy exists only in builds with OBI_BLE_PROXY; until it answers, the
-// card stays hidden, like the BTHome one.
-let pxSel=null,pxSaved=null,pxLast=null;
+// Bluetooth proxy (ESPHome native API, port 6053). /api/bleproxy exists only in builds with OBI_BLE_PROXY;
+// until it answers, the card stays hidden like the BTHome one.
+let pxInit=false;
 const PXERR={reboot:t('Gespeichert — Bluetooth startet nach einem Neustart.','Saved — Bluetooth starts after a reboot.'),
  memory:t('Zu wenig freier Speicher für den Proxy.','Not enough free memory for the proxy.'),
  ble_init:t('Bluetooth konnte nicht gestartet werden.','Bluetooth could not be started.')};
-function pxPick(m){pxSel=m;document.querySelectorAll('#pxmodes .mode').forEach(b=>b.classList.toggle('sel',+b.dataset.m===m));
- const w=$('pxwarn');w.hidden=m!==2;
- w.textContent=t('Aktiv ist experimentell: Verbindungen brauchen Arbeitsspeicher (der C3 hat wenig) und teilen sich die 2,4-GHz-Antenne mit dem WLAN. LoRa und die Reader sind davon nicht betroffen. Bei Problemen zurück auf Passiv.',
-  'Active is experimental: connections need memory (the C3 has little) and share the 2.4 GHz antenna with WiFi. LoRa and the readers are not affected. If anything misbehaves, go back to Passive.');
- $('pxmsg').textContent=(pxSaved!==null&&m!==pxSaved)?t('nicht gespeichert','not saved'):'';}
-document.querySelectorAll('#pxmodes .mode').forEach(b=>b.onclick=()=>pxPick(+b.dataset.m));
+function pxWarn(){$('pxwarn').textContent=$('pxmode').value==='2'?t('Aktiv ist experimentell: Verbindungen brauchen Arbeitsspeicher und teilen sich die 2,4-GHz-Antenne mit dem WLAN. LoRa und die Reader sind nicht betroffen. Bei Problemen zurück auf Passiv.','Active is experimental: connections need memory and share the 2.4 GHz antenna with WiFi. LoRa and the readers are not affected. If anything misbehaves, go back to Passive.'):'';}
 async function loadPx(){try{
   const r=await fetch('/api/bleproxy');if(!r.ok)return;
-  const p=await r.json();pxLast=p;
-  const c=$('cproxy');c.style.display='';delete c.dataset.na;
-  const act=document.querySelector('#pxmodes .mode[data-m="2"]');
-  if(p.active_supported===false&&!act.disabled){act.disabled=true;
-   act.querySelector('small').textContent=t('Auf dem Original-OBI-Gateway nicht verfügbar: Der GATT-Client passt nicht neben die Verlaufs-Reserve im Flash.','Not available on the original OBI gateway: the GATT client does not fit next to the history reserve in flash.');}
-  if(pxSel===null){pxSaved=p.mode;pxPick(p.mode);}
+  const p=await r.json();
+  $('cpx').style.display='';
+  $('hpx').textContent=t('Bluetooth-Proxy für Home Assistant','Bluetooth proxy for Home Assistant');
+  $('lpxmode').textContent=t('Modus','Mode');
+  $('opx0').textContent=t('Aus','Off');
+  $('opx1').textContent=t('Passiv — leitet BLE-Advertisements weiter (Sensoren, Anwesenheit)','Passive — forwards BLE advertisements (sensors, presence)');
+  $('opx2').textContent=t('Aktiv (experimentell) — zusätzlich Verbindungen, z. B. SwitchBot','Active (experimental) — also connections, e.g. SwitchBot');
+  $('opx2').disabled=p.active_supported===false;
+  $('bpx').textContent=t('Speichern','Save');$('bpxreboot').textContent=t('Jetzt neu starten','Reboot now');
+  $('pxnote').textContent=t('Home Assistant nutzt das Gateway als Bluetooth-Empfänger (wie ein ESPHome-Proxy).','Home Assistant uses the gateway as a Bluetooth receiver (like an ESPHome proxy).');
+  if(!pxInit){pxInit=true;$('pxmode').value=String(p.mode);pxWarn();}
   const ip=(window.__st&&window.__st.ip)||location.hostname;
-  const rate=p.rate+' '+t('Pakete/s','packets/s');
   const conns=p.mode===2?' · '+t('Verbindungen','connections')+' '+p.connections+'/'+p.limit:'';
   $('pxstat').innerHTML=!p.mode?`<span class="dot idle"></span>${t('aus','off')}`
    :p.error?`<span class="dot off"></span>${esc(PXERR[p.error]||p.error)}`
    :!p.running?`<span class="dot idle"></span>${t('wartet auf WLAN','waiting for WiFi')}`
-   :p.clients?`<span class="dot on"></span>${t('verbunden mit','connected to')} ${esc(p.client_names||'Home Assistant')} · ${p.scanning?rate:t('scannt nicht','not scanning')}${conns}`
+   :p.clients?`<span class="dot on"></span>${t('verbunden mit','connected to')} ${esc(p.client_names||'Home Assistant')}${conns}`
    :`<span class="dot on"></span>${t('bereit — wartet auf Home Assistant','ready — waiting for Home Assistant')} · <code>${esc(ip)}:${p.port}</code>`;
-  $('pxreboot').hidden=!p.reboot_required;
-  $('pxhow').innerHTML=t(
-   `Meist findet Home Assistant den Proxy von selbst: <b>Einstellungen → Geräte &amp; Dienste</b> zeigt „Entdeckt: <code>${esc(p.name)}</code>“ → <b>Hinzufügen</b>. Falls nicht: <b>Integration hinzufügen → ESPHome</b>, Host <code>${esc(ip)}</code>, Port <code>${p.port}</code>. Einen Verschlüsselungsschlüssel gibt es nicht (Feld leer lassen) — der Proxy gibt nur weiter, was ohnehin durch die Luft geht, und kann am Gateway nichts verändern. Danach nutzt die Bluetooth-Integration ihn automatisch; die Geräte erscheinen in ihren eigenen Integrationen.`,
-   `Home Assistant usually finds the proxy on its own: <b>Settings → Devices &amp; services</b> shows “Discovered: <code>${esc(p.name)}</code>” → <b>Add</b>. If not: <b>Add integration → ESPHome</b>, host <code>${esc(ip)}</code>, port <code>${p.port}</code>. There is no encryption key (leave it empty) — the proxy only relays what is on the air anyway and cannot change anything on the gateway. The Bluetooth integration then uses it automatically; devices show up in their own integrations.`);
+  $('pxreboot').style.display=p.reboot_required?'':'none';
+  $('pxhow').innerHTML=p.mode?t(
+   `Home Assistant zeigt das Gateway meist unter <b>Einstellungen → Geräte &amp; Dienste</b> als „Entdeckt: <code>${esc(p.name)}</code>“. Sonst: Integration <b>ESPHome</b> hinzufügen, Host <code>${esc(ip)}</code>, Port <code>${p.port}</code>, Verschlüsselungsschlüssel leer lassen.`,
+   `Home Assistant usually lists the gateway under <b>Settings → Devices &amp; services</b> as “Discovered: <code>${esc(p.name)}</code>”. Otherwise add the <b>ESPHome</b> integration with host <code>${esc(ip)}</code>, port <code>${p.port}</code>, encryption key empty.`):'';
  }catch(e){}}
-async function savePx(){if(pxSel===null)return;const m=$('pxmsg');m.textContent='…';
- try{const r=await fetch('/api/bleproxy',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'mode='+pxSel});
-  if(!r.ok)throw Error();pxSaved=pxSel;m.textContent=t('gespeichert ✓','saved ✓');setTimeout(()=>{if(m.textContent.endsWith('✓'))m.textContent='';},3000);await loadPx();}
+async function savePx(){const m=$('pxmsg');m.textContent='…';
+ try{const r=await fetch('/api/bleproxy',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'mode='+$('pxmode').value});
+  if(!r.ok)throw Error();m.textContent=t('gespeichert ✓','saved ✓');await loadPx();}
  catch(e){m.textContent=t('Speichern fehlgeschlagen','save failed');}}
 function pxReboot(){if(!confirm(t('Gateway jetzt neu starten, damit Bluetooth startet?','Reboot the gateway now so Bluetooth starts?')))return;
  $('pxmsg').textContent=t('Neustart…','rebooting…');fetch('/api/reboot',{method:'POST'}).catch(()=>{});setTimeout(()=>location.reload(),9000);}
-// ---- layout: categories, search, dependent fields (no settings logic below this line) ----
-// Static texts of the new layout carry their English in data-en; the German default is in the markup.
-if(!de){document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en);
- document.querySelectorAll('[data-ph-en]').forEach(e=>e.placeholder=e.dataset.phEn);
- document.querySelectorAll('[data-title-en]').forEach(e=>e.dataset.title=e.dataset.titleEn);
- document.documentElement.lang='en';$('hmisc').textContent='Display';}else document.documentElement.lang='de';
-const CATS=[...document.querySelectorAll('section.cat')];
-function showCat(c,push){if(!CATS.some(s=>s.dataset.cat===c))c=CATS[0].dataset.cat;
- CATS.forEach(s=>s.classList.toggle('show',s.dataset.cat===c));
- document.querySelectorAll('.catb').forEach(b=>b.classList.toggle('act',b.dataset.cat===c));
- if(push!==false&&location.hash!=='#'+c)history.replaceState(null,'','#'+c);
- const a=document.querySelector('.catb.act');if(a&&a.scrollIntoView&&innerWidth<=820)a.scrollIntoView({inline:'center',block:'nearest'});}
-document.querySelectorAll('.catb').forEach(b=>b.onclick=()=>{$('q').value='';search();showCat(b.dataset.cat);scrollTo(0,0);});
-// Search runs over everything a card says -- titles, labels, options and the help texts folded into
-// <details> -- so "TLS", "NTP" or "Bindkey" find their card even when the field sits under "Advanced".
-function search(){const q=$('q').value.trim().toLowerCase();const m=$('main');
- if(!q){m.classList.remove('searching');document.querySelectorAll('.card').forEach(c=>{c.classList.remove('hit');c.style.display=c.dataset.na?'none':'';});
-  $('noresult').style.display='none';showCat((location.hash||'#').slice(1),false);return;}
- m.classList.add('searching');let any=false;
- CATS.forEach(s=>{let n=0;s.querySelectorAll('.card').forEach(c=>{if(c.dataset.na){c.style.display='none';return;}
-   const txt=(c.textContent+' '+[...c.querySelectorAll('input,textarea')].map(i=>i.placeholder).join(' ')).toLowerCase();
-   const hit=txt.includes(q);c.style.display=hit?'':'none';c.classList.toggle('hit',hit);
-   if(hit){n++;c.querySelectorAll('details.adv').forEach(d=>{if(d.textContent.toLowerCase().includes(q))d.open=true;});}});
-  s.classList.toggle('show',n>0);any=any||n>0;});
- document.querySelectorAll('.catb').forEach(b=>b.classList.remove('act'));
- $('noresult').style.display=any?'none':'block';}
-$('q').addEventListener('input',search);
-$('q').addEventListener('keydown',e=>{if(e.key==='Escape'){$('q').value='';search();}});
-// Fields that only matter while a switch is on stay folded away until it is switched on.
-function deps(){document.querySelectorAll('.dep[data-dep]').forEach(d=>{const c=$(d.dataset.dep);d.hidden=!!c&&!c.checked;});}
-document.querySelectorAll('input[type=checkbox]').forEach(c=>c.addEventListener('change',deps));
-// Status dots next to each category: red = something configured is failing, amber = needs attention.
-function badge(id,cls){const b=$('bdg-'+id);if(b)b.className='badge'+(cls?' '+cls:'');}
-function badges(){const s=window.__st;if(!s)return;
- badge('net',s.wifi?'':'bad');
- const q=s.mqtt||{};badge('ha',!q.enabled?'':q.connected?'':'bad');
- const f=s.ftp||{};badge('int',(f.enabled&&f.last_result===2)?'bad':'');
- badge('sys',s.time_valid?'':'warn');
- badge('fw',$('ghbox').className==='upd'?'warn':'');}
-{const L=load,B=loadBle;
- load=async function(){await L();deps();badges();if(!$('q').value)return;search();};
- loadBle=async function(){await B();if($('cble').style.display!=='none')delete $('cble').dataset.na;deps();if($('q').value)search();};}
-addEventListener('hashchange',()=>{if(!$('q').value)showCat(location.hash.slice(1),false);});
-showCat((location.hash||'#net').slice(1),false);deps();
-load().then(()=>{loadReaders();loadPx();});loadBle();ghCheck();setInterval(()=>{if(!ghBusy)loadPx();},5000);setInterval(()=>{if(!ghBusy){load();loadBle();}},5000);   // keep WiFi/MQTT status + the device clock fresh -- but not while a GitHub OTA is running, see ghUpdate()
+load().then(loadReaders);loadBle();loadPx();ghCheck();setInterval(()=>{if(!ghBusy){load();loadBle();loadPx();}},5000);   // keep WiFi/MQTT status + the device clock fresh -- but not while a GitHub OTA is running, see ghUpdate()
 </script></body></html>
